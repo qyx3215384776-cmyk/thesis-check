@@ -4,9 +4,9 @@
 
 window.U = window.U || ((p) => p);   // 静态网站会把 /api、/files 路径换成预先生成的文件
 const HS = { ov: null, memo: null, cits: [], lastOverview: null };
-const HS_LABEL_CLASS = { "维持": "l-keep", "维持，但被部分削弱": "l-partial", "被部分削弱": "l-partial", "被削弱": "l-weak", "被推翻": "l-refuted" };
-const HS_VERDICTS = ["被证实", "被削弱", "被推翻", "无法判断"];
-const HS_SECTIONS = { conclusion: "结论", thesis: "投资逻辑", check: "本季业绩核对", ops: "经营指标", valuation: "估值", catalysts: "催化剂与风险", next: "下一步跟踪", sources: "材料来源" };
+const HS_LABEL_CLASS = { "维持": "l-keep", "维持，但部分假设不及预期": "l-partial", "部分假设不及预期": "l-partial", "不及预期": "l-weak", "显著不及预期": "l-refuted" };
+const HS_VERDICTS = ["符合预期", "不及预期", "显著不及预期", "暂无法验证"];
+const HS_SECTIONS = { conclusion: "结论", thesis: "投资逻辑", check: "本期业绩与假设对照", ops: "经营指标", valuation: "估值", catalysts: "催化剂与风险", next: "下一步跟踪", sources: "材料来源" };
 const HS_DISCLAIMER = "所有投资逻辑均为模拟示例，不代表任何真实基金观点，也不构成投资建议。";
 
 function labelTag(l) { return `<span class="ltag ${HS_LABEL_CLASS[l] || ""}">${esc(l)}</span>`; }
@@ -165,10 +165,10 @@ async function renderOverview() {
   const wideCols = () => window.innerWidth >= 1850;
   const renderHeadCols = () => {
     const w = wideCols();
-    $("#hs-cols").innerHTML = `<col style="width:2.8em"><col style="width:3.8em"><col${w ? ' style="width:10em"' : ""}><col style="width:7.4em"><col style="width:10.2em"><col style="width:11.6em">
-      <col style="width:3.8em"><col style="width:3.8em"><col style="width:3.8em"><col style="width:4.6em"><col style="width:7.2em">${w ? '<col style="width:21%"><col>' : ""}`;
+    $("#hs-cols").innerHTML = `<col style="width:2.6em"><col style="width:3.6em"><col${w ? ' style="width:9em"' : ""}><col style="width:6.6em"><col style="width:9.2em"><col style="width:14.2em">
+      <col style="width:4.4em"><col style="width:4.4em"><col style="width:6.2em"><col style="width:5.4em"><col style="width:6.6em">${w ? '<col style="width:18%"><col>' : ""}`;
     $("#hs-thead").innerHTML = `<tr><th>#</th><th>代码</th><th>名称</th><th>指数行业</th><th>本期报告期</th><th>结论标签</th>
-      <th class="num">被证实</th><th class="num">被削弱</th><th class="num">被推翻</th><th class="num">无法判断</th>
+      <th class="num">符合预期</th><th class="num">不及预期</th><th class="num">显著不及预期</th><th class="num">暂无法验证</th>
       <th class="num">收盘价<br><span class="th-sub">2026-12-11</span></th>${w ? "<th>市值</th><th>估值倍数</th>" : ""}</tr>`;
   };
   const apply = () => {
@@ -247,9 +247,9 @@ async function renderMemo(code) {
       <td>${hsInline(r.prev_md, "上期 " + r.prev_md)}</td></tr>`;
   }).join("");
   const check = block("check", `
-    <p class="hs-legend">${vTag("被证实")} 条件满足　${vTag("被削弱")} ${vTag("被推翻")} 数据不支持　${vTag("无法判断")} 数据没提到（不用总量推断未披露的分项）</p>
-    <div class="tblwrap"><table class="mdt hs-check"><colgroup><col style="width:17%"><col style="width:13%"><col><col style="width:21%"></colgroup>
-      <thead><tr><th>假设</th><th>结论</th><th>条件与数据</th><th>上期结论</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hs-legend">${vTag("符合预期")} 本期达到事前假设　${vTag("不及预期")} 未达到　${vTag("显著不及预期")} 触发事前写下的显著不及预期条件　${vTag("暂无法验证")} 公告未披露所需数字</p>
+    <div class="tblwrap"><table class="mdt hs-check"><colgroup><col style="width:16%"><col style="width:14%"><col><col style="width:18%"></colgroup>
+      <thead><tr><th>假设</th><th>本期判断</th><th>与事前假设的对照</th><th>上期</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${m.check_other_md ? `<div class="md">${hsMd(m.check_other_md, "本期")}</div>` : ""}`);
   // 4 经营指标
   const ops = block("ops", `<div class="md ops">${hsMd(sec("ops").md, "本期")}</div>`);
@@ -262,12 +262,12 @@ async function renderMemo(code) {
       <div><span>估值倍数</span><b>${esc(m.multiple)}</b></div>
     </div>
     <div class="md">${hsMd(v.main_md, "估值")}</div>
-    ${v.detail_md ? `<details class="valdetail"><summary>估值输入明细：股本、汇率、利润桥（${v.n_detail} 项）</summary><div class="md">${hsMd(v.detail_md, "估值")}</div></details>` : ""}`);
+    ${v.detail_md ? `<details class="valdetail"><summary>计算底稿：股本、汇率与利润桥（${v.n_detail} 项）</summary><div class="md">${hsMd(v.detail_md, "估值")}</div></details>` : ""}`);
   const cat = block("catalysts", `<div class="md">${hsMd(sec("catalysts").md, "本期")}</div>`);
   const nxt = block("next", `<div class="md">${hsMd(sec("next").md, "本期")}</div>`);
   const roleName = { current: "本期公告（推断）", previous: "上期公告（推断）", annual: "年度公告（推断）" };
   const srcs = block("sources", `<ul class="srclist">${m.sources.map((s) => `<li>
-      ${s.role ? `<span class="tag std">${roleName[s.role]}</span>` : ""}${s.secondary ? `<span class="tag sec">二手来源</span>` : ""}${s.local_doc_id ? `<span class="tag calc">已收录 PDF，可打开并高亮</span>` : ""}
+      ${s.role ? `<span class="tag std">${roleName[s.role]}</span>` : ""}${s.secondary ? `<span class="tag sec">二手来源</span>` : ""}${s.fetch_status === "ok" ? `<span class="tag calc">已收录，可打开引用页</span>` : ""}${s.fetch_status === "failed" ? `<span class="tag sec">PDF 未能下载</span>` : ""}${s.fetch_status === "no_link" ? `<span class="tag sec">没有链接</span>` : ""}
       ${hsInline(s.text, "")}</li>`).join("")}</ul>
     <div class="md">${hsMd(sec("sources").md.split("\n").filter((l) => !l.startsWith("- ")).join("\n"), "")}</div>
     <p class="meta-line">「本期／上期／年度」是按文件标题推断的对应关系，用于在点击「PDF 第 N 页」时定位文件；备忘录正文多数只写页码、未写文件名。</p>`);
@@ -313,32 +313,59 @@ async function openHsCite(k) {
   const footBase = `<div class="fx">备忘录原文：</div><div class="snip">${esc(cit.raw)}</div>
     <div class="fx">对应文件：${srcLine}</div><div class="fx">对应依据：${esc(reason)}</div>`;
   let info = null;
-  if (src && src.local_doc_id && !cit.page && cit.snippet) {
-    info = await api(`/api/hstech/locate?doc_id=${encodeURIComponent(src.local_doc_id)}&page=0&q=${encodeURIComponent(cit.snippet)}`);
-    if (info.page) {
-      vhead.querySelector(".vs span").textContent = `备忘录未写页码；系统在该文件中找到含这些短句的 PDF 第 ${info.page} 页`;
+  try {
+    if (src && src.local_doc_id && !cit.page && cit.snippet) {
+      info = await api(`/api/hstech/locate?doc_id=${encodeURIComponent(src.local_doc_id)}&page=0&q=${encodeURIComponent(cit.snippet)}`);
+      if (info.page) {
+        vhead.querySelector(".vs span").textContent = `备忘录未写页码；系统在该文件中找到含这些短句的 PDF 第 ${info.page} 页`;
+      }
     }
+  } catch (e) {
+    info = null;
   }
-  if (src && src.local_doc_id && (cit.page || (info && info.page))) {
-    const q = cit.snippet || "";
-    if (!info) info = await api(`/api/hstech/locate?doc_id=${encodeURIComponent(src.local_doc_id)}&page=${cit.page}&q=${encodeURIComponent(q)}`);
+  const q = cit.snippet || "";
+  try {
+    if (src && src.local_doc_id && (cit.page || q) && !info) {
+      info = await api(`/api/hstech/locate?doc_id=${encodeURIComponent(src.local_doc_id)}&page=${cit.page || 0}&q=${encodeURIComponent(q)}`);
+    }
+  } catch (e) {
+    info = null;
+  }
+  if (src && src.local_doc_id && info && info.page && info.width) {
     const pgNo = info.page;
     const rects = (info.rects || []).map((r) => `<div class="hl" style="left:${(r[0] / info.width) * 100}%;top:${(r[1] / info.height) * 100}%;width:${((r[2] - r[0]) / info.width) * 100}%;height:${((r[3] - r[1]) / info.height) * 100}%"></div>`).join("");
-    vscroll.innerHTML = `<div class="pagewrap" id="pagewrap"><img src="${U(`/api/page/${encodeURIComponent(src.local_doc_id)}/${pgNo}.png`)}" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'vempty',textContent:'在线静态版没有收录这一页的图像，请用「打开公告原文」查看。'}))" alt="${esc(src.title)} 第 ${pgNo} 页">${rects}</div>`;
+    vscroll.innerHTML = `<div class="pagewrap" id="pagewrap"><img src="${U(`/api/page/${encodeURIComponent(src.local_doc_id)}/${pgNo}.png`)}" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'vempty',textContent:'这一页的图像没有收录。请用「打开公告原文」查看原文件。'}))" alt="${esc(src.title)} 第 ${pgNo} 页">${rects}</div>`;
     const img = $("#pagewrap img");
     img.onload = () => { const h = $("#pagewrap .hl"); if (h) h.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const status = !q ? "这处引用只写了页码、没有原文短句，因此只打开该页，不做高亮。"
-      : info.found.length ? `已在该页原文中找到这段短句并高亮（${info.found.length} 处）。${info.searched ? "页码由系统在文件中查找得出，备忘录原文没有写页码。" : ""}`
+      : (info.found || []).length ? `已在该页原文中找到这段短句并高亮（${info.found.length} 处）。${info.searched ? "页码由系统在文件中查找得出，备忘录原文没有写页码。" : ""}`
       : "在该页原文中没有找到这段短句，因此不做高亮；请对照页面人工核对。";
-    foot.innerHTML = footBase + `<div class="fx ${info.found.length ? "check-ok" : "check-bad"}">${status}</div>`;
+    foot.innerHTML = footBase + `<div class="fx ${(info.found || []).length ? "check-ok" : "check-bad"}">${status}</div>`;
   } else {
-    vscroll.innerHTML = `<div class="srccard">
-      ${src && src.local_doc_id ? `<h3>无法定位页面</h3>
-      <p>这份公告的 PDF 已收录，但备忘录这处引用没有写页码，系统在文件中也没有找到含这些短句的页面，因此不打开页面、不做高亮。</p>` : `<h3>未收录这份公告的 PDF</h3>
-      <p>本工作台只收录了美的集团、中国中煤能源样例所用的公告 PDF。这处引用无法在此打开原文页面，也不做高亮。</p>`}
+    let title, body;
+    if (!src) {
+      title = "无法对应到具体文件";
+      body = "这处引用对不上备忘录「材料来源」里的某一份文件，因此不打开页面，也不猜测是哪一份。";
+    } else if (src.fetch_status === "no_link") {
+      title = "这份材料没有链接";
+      body = "备忘录列出了材料名称，但没有给出可以下载的地址，因此打不开 PDF。";
+    } else if (src.fetch_status === "failed") {
+      title = "没有取得 PDF";
+      body = `下载没有得到可用的 PDF（${src.fetch_error || "失败"}）。不猜测页码，请用原链接核对。`;
+    } else if (src.local_doc_id && !cit.page) {
+      title = "无法定位页面";
+      body = "备忘录这处引用没有写页码，在文件里也没有找到这些短句，因此不打开页面、不做高亮。";
+    } else if (src.local_doc_id) {
+      title = "这一页打不开";
+      body = "文件已收录，但这一页的图像不在库里，也不在页码范围内。不另猜一页。";
+    } else {
+      title = "无法打开这一页";
+      body = "这处引用目前对不上可以打开的 PDF 页面。";
+    }
+    vscroll.innerHTML = `<div class="srccard"><h3>${title}</h3><p>${body}</p>
       <dl><dt>文件</dt><dd>${srcLine}</dd><dt>页码</dt><dd>${pageTxt}</dd>
       <dt>原文短句</dt><dd>${cit.snippet ? `「${esc(cit.snippet)}」` : "备忘录在这里只写了页码，没有引原文短句"}</dd></dl>
-      <p class="meta-line">请打开公告原文，按 PDF 页码核对。</p></div>`;
+      <p class="meta-line">页码和文件名只采用备忘录原文写明的内容。</p></div>`;
     foot.innerHTML = footBase;
   }
 }

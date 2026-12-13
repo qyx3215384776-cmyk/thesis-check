@@ -6,14 +6,14 @@
     "disclaimer": "模拟的示例逻辑，不代表任何真实基金的观点，也不构成投资建议。假定写于 2026 年三季报发布之前，只用 2025 年报和 2026 中报信息；事后根据公开信息模拟，可能有后视偏差。",
     "period": "2025 年度",
     "prev_period": null,
-    "generated_at": "2026-12-13 19:31:52",
+    "generated_at": "2026-12-13 12:53:45",
     "engine_version": "1.0.0",
     "model_usage": "核对与算术由规则代码完成；未使用大模型生成结论或数字",
     "summary": {
-      "被证实": 2,
-      "被削弱": 1,
-      "被推翻": 0,
-      "无法判断": 2
+      "符合预期": 2,
+      "不及预期": 1,
+      "显著不及预期": 0,
+      "暂无法验证": 2
     },
     "reviewed": 0,
     "total": 5
@@ -24,10 +24,10 @@
       "title": "海外接棒",
       "statement": "若国内需求持续承压，海外收入（「其他国家或地区」）同比增速仍应高于国内（中国内地），且海外收入占比不低于上年同期",
       "caliber": "H 股中报「财务回顾－收入」地区拆分，年初至今累计、合并口径；同比对比上年同期",
-      "engine_verdict": "被证实",
+      "engine_verdict": "符合预期",
       "engine_reason": "所有条件均满足",
       "analyst_verdict": null,
-      "final_verdict": "被证实",
+      "final_verdict": "符合预期",
       "checked": false,
       "note": "",
       "reviewed_at": null,
@@ -35,12 +35,12 @@
         {
           "label": "海外收入同比增速高于中国内地",
           "status": "pass",
-          "explain": "✓ 海外收入（其他国家或地区）同比 +15.90% > 中国内地收入同比 +9.40%"
+          "explain": "达到：海外收入（其他国家或地区）同比 +15.90% > 中国内地收入同比 +9.40%"
         },
         {
           "label": "海外收入占比不低于上年同期",
           "status": "pass",
-          "explain": "✓ 海外收入占比 42.70% ≥ 海外收入占比（上年同期） 41.30%"
+          "explain": "达到：海外收入占比 42.70% ≥ 海外收入占比（上年同期） 41.30%"
         }
       ],
       "signals": [],
@@ -122,10 +122,10 @@
       "title": "ToB 增长接力",
       "statement": "楼宇科技、机器人与自动化年初至今收入同比增速均 ≥ 5%；若工业技术继续下滑，只要前两者维持增长，ToB 接力仍算成立",
       "caliber": "年初至今累计、合并口径；公司披露的分部收入同比",
-      "engine_verdict": "被证实",
+      "engine_verdict": "符合预期",
       "engine_reason": "所有条件均满足",
       "analyst_verdict": null,
-      "final_verdict": "被证实",
+      "final_verdict": "符合预期",
       "checked": false,
       "note": "",
       "reviewed_at": null,
@@ -133,12 +133,12 @@
         {
           "label": "楼宇科技收入同比 ≥ 5%",
           "status": "pass",
-          "explain": "✓ 楼宇科技收入同比 +25.70% ≥ +5.00%"
+          "explain": "达到：楼宇科技收入同比 +25.70% ≥ +5.00%"
         },
         {
           "label": "机器人与自动化收入同比 ≥ 5%",
           "status": "pass",
-          "explain": "✓ 机器人与自动化收入同比 +8.00% ≥ +5.00%"
+          "explain": "达到：机器人与自动化收入同比 +8.00% ≥ +5.00%"
         }
       ],
       "signals": [],
@@ -184,10 +184,10 @@
       "title": "毛利率防守",
       "statement": "合并毛利率同比降幅不超过 1 个百分点；同时销售及营销费用率同比下降，用费用节约对冲毛利率压力",
       "caliber": "毛利率 = 1 − 营业成本 ÷ 营业收入；统一用中国企业会计准则口径（A 股中报与三季报）",
-      "engine_verdict": "无法判断",
+      "engine_verdict": "暂无法验证",
       "engine_reason": "数据没提到：合并毛利率同比降幅不超过 1 个百分点；销售费用率同比下降",
       "analyst_verdict": null,
-      "final_verdict": "无法判断",
+      "final_verdict": "暂无法验证",
       "checked": false,
       "note": "",
       "reviewed_at": null,
@@ -217,12 +217,12 @@
     {
       "hyp_id": "M4",
       "title": "主业盈利质量",
-      "statement": "扣非归母净利润同比降幅不再扩大（上半年为 −25.31%）；若降幅扩大，且公司仍归因于汇兑与套保的会计分类差异，则视为被削弱而非推翻",
+      "statement": "扣非归母净利润同比降幅不再扩大（上半年为 −25.31%）；若降幅扩大，且公司仍归因于汇兑与套保的会计分类差异，则视为不及预期而不是显著不及预期",
       "caliber": "年初至今累计，中国企业会计准则；扣非归母净利润同比，与上一期（中报）比较",
-      "engine_verdict": "无法判断",
+      "engine_verdict": "暂无法验证",
       "engine_reason": "数据没提到：扣非归母净利润同比降幅不比上一期扩大",
       "analyst_verdict": null,
-      "final_verdict": "无法判断",
+      "final_verdict": "暂无法验证",
       "checked": false,
       "note": "",
       "reviewed_at": null,
@@ -255,10 +255,10 @@
       "title": "现金含量",
       "statement": "年初至今经营活动现金流量净额同比不下降超过 10%，且经营现金流 ÷ 归母净利润 ≥ 1.0",
       "caliber": "年初至今累计，合并口径",
-      "engine_verdict": "被削弱",
+      "engine_verdict": "不及预期",
       "engine_reason": "数据不支持：经营现金流同比降幅不超过 10%",
       "analyst_verdict": null,
-      "final_verdict": "被削弱",
+      "final_verdict": "不及预期",
       "checked": false,
       "note": "",
       "reviewed_at": null,
@@ -266,12 +266,12 @@
         {
           "label": "经营现金流同比降幅不超过 10%",
           "status": "fail",
-          "explain": "✗ 经营活动现金流量净额同比 -11.84% ≥ -10.00%"
+          "explain": "未达到：经营活动现金流量净额同比 -11.84% ≥ -10.00%"
         },
         {
           "label": "经营现金流 ÷ 归母净利润 ≥ 1.0",
           "status": "pass",
-          "explain": "✓ 经营现金流 ÷ 归母净利润 1.21 倍 ≥ 1.00 倍"
+          "explain": "达到：经营现金流 ÷ 归母净利润 1.21 倍 ≥ 1.00 倍"
         }
       ],
       "signals": [],
@@ -309,7 +309,7 @@
       ],
       "counter_evidence": [
         {
-          "explain": "✗ 经营活动现金流量净额同比 -11.84% ≥ -10.00%",
+          "explain": "未达到：经营活动现金流量净额同比 -11.84% ≥ -10.00%",
           "strength": "确定"
         },
         {

@@ -40,7 +40,7 @@ window.STATIC = true;
     if (method === "POST" && (m = key.match(/^\/api\/review\/([^/]+)\/([^/]+)\/([^/?]+)$/))) {
       const [, card, period, hid] = m;
       const data = JSON.parse(opts.body || "{}");
-      if (![undefined, null, "", "被证实", "被削弱", "被推翻", "无法判断"].includes(data.verdict_override)) return json({ ok: false, error: "结论只能是四种之一" }, 400);
+      if (![undefined, null, "", "符合预期", "不及预期", "显著不及预期", "暂无法验证"].includes(data.verdict_override)) return json({ ok: false, error: "结论只能是四种之一" }, 400);
       const all = loadReviews();
       const cur = ((all[card] = all[card] || {})[period] = all[card][period] || {})[hid] || {};
       const next = { ...cur };
