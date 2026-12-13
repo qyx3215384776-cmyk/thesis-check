@@ -36,8 +36,8 @@ INTERNET_NOTE = "本工作台的阅读分组：以电商、本地生活、搜索
 # 核对表中结论单元格不是四种标准结论之一时，按同一份备忘录原文里的统计说明确定计数口径。
 # 每条都必须能在对应 Markdown 中找到 evidence 原文，否则校验失败。
 VERDICT_OVERRIDES = {
-    ("0300", "M3"): {"verdict": "暂无法验证",
-                     "evidence": "统计说明：为避免双条件假设造成歧义，结论统计采用：符合预期 **M2、M4**（2）；不及预期 **M5**（1）；暂无法验证 **M1、M3**（2）。"},
+    ("0300", "要点三"): {"verdict": "暂无法验证",
+                     "evidence": "统计说明：为避免双条件假设造成歧义，结论统计采用：符合预期 **要点二、要点四**（2）；不及预期 **要点五**（1）；暂无法验证 **要点一、要点三**（2）。"},
 }
 
 GENERIC_DISCLAIMER = re.compile(r"模拟示例[：:]\s*不代表任何真实基金观点，也不构成投资建议。\s*")
@@ -110,8 +110,8 @@ def _parse_check(md):
             continue
         if in_table and ln.startswith("|"):
             c = _cells(ln)
-            hard = bool(re.match(r"^[A-Z]{1,3}\d", c[0])) and "非硬假设" not in c[0] and "不计入" not in c[0]
-            m = re.match(r"^([A-Z]{1,3}\d+)\s*(.*)$", c[0])
+            m = re.match(r"^(要点[一二三四五]|[A-Z]{1,3}\d+)\s*(.*)$", c[0])
+            hard = bool(m) and "非硬假设" not in c[0] and "不计入" not in c[0]
             rows.append({"hyp_cell": c[0], "id": m.group(1) if m else None, "name": m.group(2) if m else c[0],
                          "verdict_cell": c[1], "cond_md": c[2], "prev_md": c[3] if len(c) > 3 else "",
                          "hard": hard, "prev_verdict": _verdict_of(c[3]) if len(c) > 3 else None})
@@ -125,7 +125,7 @@ def _parse_check(md):
 def _parse_thesis(md):
     hyps, cases, paras = [], {}, []
     for ln in md.splitlines():
-        m = re.match(r"^- \*\*([A-Z]{1,3}\d+)\s*(.+?)\*\*[：:]\s*(.*)$", ln)
+        m = re.match(r"^- \*\*(要点[一二三四五]|[A-Z]{1,3}\d+)\s+(.+?)\*\*[：:]\s*(.*)$", ln)
         if m:
             hyps.append({"id": m.group(1), "name": m.group(2), "condition": m.group(3)})
             continue
@@ -351,7 +351,7 @@ def validate():
 
 # 同一公司在工作台原有核对卡中有不同结论时，在备忘录页面并列说明，两边都不改。
 CROSS_REFS = {
-    ("0300", "M3"): {
+    ("0300", "要点三"): {
         "card": "midea", "hyp": "M3",
         "text": "工作台「逻辑库 → 美的集团」核对卡对同一条假设的规则核对结果为「符合预期」：依据是三季报 PDF 第 12 页合并利润表中的「销售费用」，按营业收入计算的费用率同比下降。本备忘录原文记为「暂无法验证」。两处结论并列展示、未合并；计数按本备忘录原文。",
     },

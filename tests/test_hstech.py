@@ -38,7 +38,7 @@ def test_weakened_and_refuted_companies():
 def test_kuaishou_not_all_refuted():
     m = hstech.load_memos()["1024"]
     v = {r["id"]: r["verdict"] for r in m["check_rows"] if r["hard"]}
-    assert v == {"K1": "显著不及预期", "K2": "显著不及预期", "K3": "不及预期", "K4": "符合预期", "K5": "不及预期"}
+    assert v == {"要点一": "显著不及预期", "要点二": "显著不及预期", "要点三": "不及预期", "要点四": "符合预期", "要点五": "不及预期"}
     assert "−11.1%" in m["conclusion"] and "7.90 亿元" in m["conclusion"] and "4.17 亿" in m["conclusion"]
 
 
