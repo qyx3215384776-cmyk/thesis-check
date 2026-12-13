@@ -122,15 +122,15 @@ def _locate_store():
         return _LOCATE
 
 
-def _qkey(doc_id, page, q):
-    h = hashlib.sha1((q or "").encode("utf-8")).hexdigest()[:16]
+def _qkey(doc_id, page, q, around=""):
+    h = hashlib.sha1(((q or "") + "\n" + (around or "")).encode("utf-8")).hexdigest()[:16]
     return f"{doc_id}|{page}|{h}"
 
 
-def remember_locate(doc_id, page, q, result):
+def remember_locate(doc_id, page, q, result, around=""):
     """把一次定位写进仓库里的坐标缓存（构建页面时调用）。"""
     store = _locate_store()
-    store[_qkey(doc_id, page, q)] = {
+    store[_qkey(doc_id, page, q, around)] = {
         "doc_id": doc_id, "page": result.get("page"), "rects": result.get("rects") or [],
         "width": result.get("width"), "height": result.get("height"),
         "found": result.get("found") or [], "n_pages": result.get("n_pages"),
@@ -148,13 +148,14 @@ def save_locate():
         os.replace(tmp, LOCATE_PATH)
 
 
-def locate(doc_id, page, q, doc_title=""):
+def locate(doc_id, page, q, doc_title="", around=""):
     """在缓存 PDF 上定位；没有 PDF 时用已提交的坐标，不另猜页码。"""
     from .docindex import get_index
     from . import hstech
 
     pdf = pdf_path(doc_id)
     q = q or ""
+    around = around or ""
     if pdf:
         idx = get_index(pdf)
         searched = False
@@ -169,14 +170,14 @@ def locate(doc_id, page, q, doc_title=""):
                     "n_pages": idx.n_pages, "doc_title": doc_title, "width": None, "height": None,
                     "error": "页码超出该文件范围"}
         else:
-            spans, found, _ = hstech.locate(idx, page, q) if q else ([], [], [])
+            spans, found, _ = hstech.locate_with_context(idx, page, q, around)
         rects = []
         for a, b in spans:
             rects += idx.bboxes(page, a, b)
         w, h = idx.page_size(page)
         return {"doc_id": doc_id, "page": page, "rects": rects, "width": w, "height": h,
                 "found": found, "searched": searched, "n_pages": idx.n_pages, "doc_title": doc_title}
-    hit = _locate_store().get(_qkey(doc_id, page, q))
+    hit = _locate_store().get(_qkey(doc_id, page, q, around))
     if hit:
         return {**hit, "doc_title": doc_title, "tried": []}
     # 没有短句、只按页码打开：有页面图就可以显示，不做高亮

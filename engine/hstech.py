@@ -399,8 +399,8 @@ _CITE_BARE = re.compile(
 )
 
 
-def _cites_in(text, ctx):
-    """与前端 hs.js 同一套括号／裸页码识别，供预渲染页面使用。"""
+def _cites_in(text, ctx, before=""):
+    """与前端 hs.js 同一套括号／裸页码识别。before 是同一行里排在这格前面的文字。"""
     if not text:
         return []
     spans = []
@@ -414,13 +414,15 @@ def _cites_in(text, ctx):
             if not snippet:
                 snippet = None
         spans.append({"raw": inner, "page": int(pm.group(1)) if pm else None, "snippet": snippet,
-                      "ctx": ctx, "start": m.start(), "end": m.end()})
+                      "ctx": ctx, "around": citation_around((before + " " + text[:m.start()]).strip()),
+                      "start": m.start(), "end": m.end()})
     for m in _CITE_BARE.finditer(text):
         if any(s["start"] <= m.start() < s["end"] for s in spans):
             continue
         pm = re.search(r"第\s?(\d+)", m.group(1))
         spans.append({"raw": m.group(1), "page": int(pm.group(1)) if pm else None, "snippet": None,
-                      "ctx": ctx, "start": m.start(), "end": m.end()})
+                      "ctx": ctx, "around": citation_around((before + " " + text[:m.start()]).strip()),
+                      "start": m.start(), "end": m.end()})
     return spans
 
 
@@ -436,8 +438,10 @@ def _walk_md_cites(md, base_ctx):
             while i < len(lines) and lines[i].startswith("|"):
                 cells = _cells(lines[i])
                 head = cells[0] if cells else ""
+                prev = ""
                 for c in cells:
-                    out.extend(_cites_in(c, base_ctx + " " + head))
+                    out.extend(_cites_in(c, base_ctx + " " + head, prev))
+                    prev = (prev + " " + c).strip()
                 i += 1
             continue
         m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", ln)
@@ -525,8 +529,33 @@ def resolve_cite(memo, raw, ctx=""):
 
 def locate(idx, page, q):
     """在一页 PDF 里找备忘录给出的原文短句（繁简、空白、标点都先规范化）。找不到就返回空，不猜位置。"""
-    from .textnorm import normalize
     text = idx.norm(page)
+    spans, found, segs = _locate_in_text(text, q)
+    return spans, found, segs
+
+
+def locate_with_context(idx, page, q, around=""):
+    """先找原文短句；没有短句或对不上时，再用这句话里的数字在同一页查找。对不上就不标。"""
+    text = idx.norm(page)
+    spans, found, segs = _locate_in_text(text, q) if (q or "").strip() else ([], [], [])
+    if not spans and (around or q):
+        extra, labels = _locate_figures(text, (around or "") + " " + (q or ""))
+        if extra:
+            spans, found = extra, labels
+    return spans, found, segs
+
+
+_FIG_STOP = {
+    "事前", "假设", "达到", "未达到", "符合预期", "不及预期", "显著不及预期", "暂无法验证",
+    "显著", "门槛", "本期", "上期", "业绩公告", "业绩", "公告", "单季", "同比", "环比",
+    "提示", "根据", "其中", "以及", "低于", "高于", "不少于", "不超过", "个百分点",
+    "人民币", "港元", "美元", "亿元", "百万元", "千元", "万元", "收入占比", "维持",
+    "部分假设", "投资逻辑", "计算底稿", "材料来源",
+}
+
+
+def _locate_in_text(text, q):
+    from .textnorm import normalize
     q = (q or "").strip()
     segs = []
     whole = normalize(re.sub(r"[「」“”\"]", "", q))
@@ -547,6 +576,245 @@ def locate(idx, page, q):
         if len(spans) >= 8:
             break
     return spans, found, segs
+
+
+def citation_around(before):
+    """引用前面的句子，供和页面上的数字对照。空白压成一格，最多 300 字。"""
+    s = re.sub(r"\*\*|`", "", before or "")
+    s = re.sub(r"<br\s*/?>", " ", s, flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s[-300:]
+
+
+def _page_scale(text):
+    """公告表头写明的金额单位，换成「每 1 亿元对应多少个页面单位」。没有写明就不换算。"""
+    head = text[:2500]
+    if "百万美元" in head or "百萬美元" in head:
+        return 100
+    if "百万元" in head or "百萬元" in head:
+        return 100
+    if "人民币千元" in head or "人民幣千元" in head:
+        return 100000
+    if "万元" in head and "百万" not in head[:1200]:
+        return 10000
+    return None
+
+
+def _to_yi(value, unit):
+    return {
+        "亿元": value, "亿港元": value, "亿美元": value,
+        "百万元": value / 100, "百万美元": value / 100, "百万港元": value / 100,
+        "千元": value / 100000, "万元": value / 10000, "元": value / 1e8,
+    }.get(unit, value)
+
+
+def _figures(ctx):
+    src = re.sub(r"［[^［］]*］", " ", ctx or "")
+    pcts, amts = [], []
+    for m in re.finditer(r"[+\-−]?\d+(?:\.\d+)?\s*%", src):
+        pcts.append(float(m.group().replace("%", "").replace("−", "-").replace("+", "").replace(",", "")))
+    unit = r"亿港元|亿美元|亿元|百万美元|百万港元|百万元|千元|万元|元"
+    for m in re.finditer(rf"(\d{{1,3}}(?:,\d{{3}})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*({unit})", src):
+        amts.append((float(m.group(1).replace(",", "")), m.group(2)))
+    # 去重，保留出现顺序
+    def uniq(xs, key):
+        out, seen = [], set()
+        for x in xs:
+            k = key(x)
+            if k in seen:
+                continue
+            seen.add(k)
+            out.append(x)
+        return out
+    return uniq(pcts, lambda v: round(v, 4)), uniq(amts, lambda a: (round(a[0], 4), a[1]))
+
+
+def _labels(ctx, page):
+    src = re.sub(r"［[^［］]*］", " ", ctx or "")
+    src = re.sub(r"\*\*|`", "", src)
+    words = re.findall(r"[\u4e00-\u9fff]{2,8}", src)
+    out = []
+    for w in words:
+        if w in _FIG_STOP:
+            continue
+        out.append(w)
+        for suf in ("收入", "利润", "盈利", "毛利", "毛利率", "现金流", "净利润", "净额"):
+            if suf in w and w != suf:
+                out.append(suf)
+    seen, labels = set(), []
+    for w in out:
+        if w in seen or w not in page:
+            continue
+        seen.add(w)
+        labels.append(w)
+    return labels
+
+
+def _find_digits(text, digits):
+    """找这串数字。表格经常写成 31,592，并且和下一个格子粘在一起。"""
+    if len(digits) < 3:
+        return []
+    grouped = digits
+    if len(digits) > 3:
+        parts = []
+        rest = digits
+        while rest:
+            parts.append(rest[-3:])
+            rest = rest[:-3]
+        grouped = ",".join(reversed(parts))
+    pats = [re.escape(grouped)]
+    if grouped != digits:
+        pats.append(re.escape(digits))
+    hits = []
+    for pat in pats:
+        for m in re.finditer(r"(?<!\d)" + pat, text):
+            hits.append((m.start(), m.end()))
+    return hits
+
+
+def _near_label(text, start, labels, window=80):
+    if not labels:
+        return False
+    prev = text[max(0, start - window):start]
+    return any(lb in prev for lb in labels)
+
+
+def _percent_hits(text, target, labels):
+    """在本页找出等于这个百分比的位置。表格把数字粘在一起时，只接受长数字末尾、且旁边有指标名的那段。"""
+    hits = []
+    i = 0
+    while True:
+        j = text.find("%", i)
+        if j < 0:
+            break
+        i = j + 1
+        k = j
+        while k > 0 and (text[k - 1].isdigit() or text[k - 1] == "."):
+            k -= 1
+        chunk = text[k:j]
+        if not re.fullmatch(r"\d+(?:\.\d+)?", chunk or ""):
+            continue
+        cands = [(k, chunk)]
+        try:
+            full = float(chunk)
+        except ValueError:
+            continue
+        if "." not in chunk and full > 200:
+            # 2073361928698% 这种粘连：同比是末尾的短数字
+            for n in (1, 2, 3, 4):
+                if n < len(chunk):
+                    cands.append((j - n, chunk[-n:]))
+            if "." in chunk[-4:]:
+                pass
+        best = None
+        for start, s in cands:
+            if not re.fullmatch(r"\d+(?:\.\d+)?", s):
+                continue
+            try:
+                val = float(s)
+            except ValueError:
+                continue
+            if abs(val - abs(target)) > 0.051:
+                continue
+            glued = start > 0 and text[start - 1].isdigit()
+            if glued and not _near_label(text, start, labels):
+                continue
+            if best is None or start < best[0]:
+                best = (start, j + 1, s + "%")
+        if best:
+            hits.append(best)
+    # 百分比列有时不写 %，例如毛利 15,216 后面直接是 48.2
+    if not hits and abs(target) >= 1 and abs(abs(target) - round(abs(target))) > 0.05:
+        literal = f"{abs(target):.2f}".rstrip("0").rstrip(".")
+        if "." in literal:
+            for m in re.finditer(re.escape(literal), text):
+                glued = (m.start() > 0 and text[m.start() - 1].isdigit()) or (m.end() < len(text) and text[m.end()].isdigit())
+                if glued and not _near_label(text, m.start(), labels):
+                    continue
+                hits.append((m.start(), m.end(), literal))
+    if not hits:
+        return []
+    # 多个位置时只留指标名旁边的；仍然多处就放弃
+    if len(hits) > 1 and labels:
+        near = [h for h in hits if _near_label(text, h[0], labels)]
+        if 1 <= len(near) <= 2:
+            hits = near
+        elif len(near) == 0:
+            return []
+        else:
+            return []
+    elif len(hits) > 1:
+        return []
+    return hits
+
+
+def _amount_hits(text, value, unit, scale, labels):
+    forms = []
+    shown = f"{value:.4f}".rstrip("0").rstrip(".")
+    digits = re.sub(r"\D", "", f"{value:.4f}".split(".")[0] if value >= 1000 and abs(value - round(value)) < 0.01 else "")
+    if unit == "元" and value >= 1000:
+        forms.append(re.sub(r"\D", "", f"{value:.0f}"))
+    yi = _to_yi(value, unit)
+    if scale and unit in ("亿元", "亿港元", "亿美元"):
+        page_val = yi * scale
+        if abs(page_val - round(page_val)) < 0.51 and round(page_val) >= 100:
+            forms.append(str(int(round(page_val))))
+    if unit in ("百万元", "百万美元", "百万港元") and value >= 100:
+        forms.append(str(int(round(value))) if abs(value - round(value)) < 0.51 else "")
+    # 页面上按原文写出的数字（含千分位会被 _find_digits 吃掉逗号）
+    raw_digits = re.sub(r"\D", "", shown if "." in shown and value < 1000 else (str(int(round(value))) if abs(value - round(value)) < 0.051 else shown.replace(".", "")))
+    if value >= 1000 and abs(value - round(value)) < 0.051:
+        forms.append(str(int(round(value))))
+    forms = [f for f in forms if f and len(f) >= 3]
+    hits = []
+    for form in dict.fromkeys(forms):
+        for a, b in _find_digits(text, form):
+            hits.append((a, b, form))
+    if not hits:
+        return []
+    kept = []
+    for h in hits:
+        followed = h[1] < len(text) and text[h[1]].isdigit()
+        comma_group = "," in text[h[0]:h[1]]
+        # 31,592 这种千分位本身就是完整数字，后面粘着下一格也不算另一个数
+        if followed and not comma_group and not _near_label(text, h[0], labels):
+            continue
+        kept.append(h)
+    hits = kept
+    if len(hits) > 1 and labels:
+        near = [h for h in hits if _near_label(text, h[0], labels)]
+        if 1 <= len(near) <= 2:
+            hits = near
+        elif len(hits) > 2:
+            return []
+    elif len(hits) > 2:
+        return []
+    return hits[:2]
+
+
+def _locate_figures(text, ctx):
+    """用备忘录这句话里的金额和百分比，在已经打开的这一页上找同一数字。找不到就空。"""
+    labels = _labels(ctx, text)
+    scale = _page_scale(text)
+    pcts, amts = _figures(ctx)
+    spans, found = [], []
+    for pct in pcts:
+        for a, b, disp in _percent_hits(text, pct, labels):
+            if any(x <= a < y or x < b <= y for x, y in spans):
+                continue
+            spans.append((a, b))
+            found.append(disp)
+            if len(spans) >= 4:
+                return spans, found
+    for val, unit in amts:
+        for a, b, disp in _amount_hits(text, val, unit, scale, labels):
+            if any(x <= a < y or x < b <= y for x, y in spans):
+                continue
+            spans.append((a, b))
+            found.append(disp)
+            if len(spans) >= 4:
+                break
+    return spans, found
 
 
 def locate_in_doc(idx, q):

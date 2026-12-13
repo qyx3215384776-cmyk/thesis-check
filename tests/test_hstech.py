@@ -98,6 +98,19 @@ def test_legacy_judgment_term_is_gone():
     assert bad == []
 
 
+def test_page_numbers_highlight_only_when_the_same_figure_is_there():
+    page = "人民币百万元,另有指明者除外)收入207,336192,8698%204,7851%毛利115,911108,7987%"
+    spans, found = hstech._locate_figures(page, "营业收入（单季）同比 +8.00%，2,073.36 亿元")
+    assert "8%" in found and "207336" in found
+    assert any(page[a:b] == "8%" for a, b in spans)
+    # 18% 不是 8%，不能把末位 8 标出来
+    spans, found = hstech._locate_figures("人民币百万元收入18%", "同比 +8.00%")
+    assert spans == []
+    # 这句话里的数字这页没有
+    spans, found = hstech._locate_figures(page, "经营活动现金流 401.87 亿元，同比 −29.58%")
+    assert spans == []
+
+
 def test_locate_does_not_guess():
     from engine.docindex import get_index
     idx = get_index(os.path.join(hstech.ROOT, "data", "docs", "midea_2026_q3_c.pdf"))

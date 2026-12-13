@@ -140,7 +140,7 @@ def main():
         walk(json.load(open(os.path.join(OUT, "data", "api", fn), encoding="utf-8")))
     pages = set()
     for doc_id, page, s, e in sorted(cites):
-        if doc_id.startswith("up_"):
+        if doc_id.startswith(("up_", "f_")):
             continue
         get(f"/api/cite?doc_id={doc_id}&page={page}&start={s}&end={e}")
         pages.add((doc_id, page))
@@ -169,7 +169,8 @@ def main():
             if not cit.get("page") and not cit.get("snippet"):
                 continue
             q = cit.get("snippet") or ""
-            get(f"/api/hstech/locate?doc_id={vs['local_doc_id']}&page={cit.get('page') or 0}&q={q}")
+            around = cit.get("around") or ""
+            get(f"/api/hstech/locate?doc_id={vs['local_doc_id']}&page={cit.get('page') or 0}&q={q}&around={around}")
     for k in list(api):
         if k.startswith("/api/hstech/locate"):
             d = get(k)

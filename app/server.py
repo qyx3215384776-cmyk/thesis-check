@@ -229,10 +229,10 @@ def hs_export(code: str):
 
 
 @app.get("/api/hstech/locate")
-def hs_locate(doc_id: str, page: int, q: str = ""):
+def hs_locate(doc_id: str, page: int, q: str = "", around: str = ""):
     if doc_id.startswith("f_"):
         try:
-            return filings.locate(doc_id, page, q)
+            return filings.locate(doc_id, page, q, around=around)
         except ValueError as e:
             raise HTTPException(400, str(e))
     d = WS.doc(doc_id)
@@ -250,7 +250,7 @@ def hs_locate(doc_id: str, page: int, q: str = ""):
     elif page < 1 or page > idx.n_pages:
         raise HTTPException(400, "页码超出范围")
     else:
-        spans, found, tried = hstech.locate(idx, page, q)
+        spans, found, tried = hstech.locate_with_context(idx, page, q, around)
     rects = []
     for a, b in spans:
         rects += idx.bboxes(page, a, b)
