@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/cache/
+data/state/*
+!data/state/.gitkeep
+.pytest_cache/
+site/
