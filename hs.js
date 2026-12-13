@@ -13,24 +13,42 @@ function labelTag(l) { return `<span class="ltag ${HS_LABEL_CLASS[l] || ""}">${e
 function vTag(v) { return `<span class="verdict v-${esc(v)}">${esc(v)}</span>`; }
 
 /* ---------------- Markdown（只覆盖备忘录用到的语法） ---------------- */
-function hsInline(text, ctx) {
-  let s = esc(text);
-  // 引用：［…PDF…页…］ 整段可点；以及裸露的「PDF 第 N 页」
-  s = s.replace(/［([^［］]*?)］/g, (m, inner) => /PDF|页|頁/.test(inner) ? citBtn(m, inner, ctx, true) : m);
-  s = s.replace(/((?:本期|上期|中期|年度|年报|经营更新|公告)?\s?PDF(?:\s?(?:摘要|分部表|毛利节))?\s?第\s?\d+(?:\s?[–\-、,，]\s?\d+)*\s?页)/g, (m, g, off, whole) => {
-    const before = whole.slice(0, off);
-    if ((before.match(/<button/g) || []).length > (before.match(/<\/button>/g) || []).length) return m; // 已在引用按钮里
-    return citBtn(m, m, ctx, false);
-  });
+function normalizeAround(s) {
+  return (s || "").replace(/\*\*|`/g, "").replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim().slice(-300);
+}
+function hsInline(text, ctx, rowBefore) {
+  const raw = text || "";
+  const marks = [];
+  const reB = /［([^［］]*?)］/g;
+  let m;
+  while ((m = reB.exec(raw))) {
+    if (!/PDF|页|頁/.test(m[1])) continue;
+    marks.push({ start: m.index, end: m.index + m[0].length, inner: m[1], bracket: true });
+  }
+  const reP = /((?:本期|上期|中期|年度|年报|经营更新|公告)?\s?PDF(?:\s?(?:摘要|分部表|毛利节))?\s?第\s?\d+(?:\s?[–\-、,，]\s?\d+)*\s?页)/g;
+  while ((m = reP.exec(raw))) {
+    if (marks.some((x) => m.index >= x.start && m.index < x.end)) continue;
+    marks.push({ start: m.index, end: m.index + m[0].length, inner: m[1], bracket: false });
+  }
+  marks.sort((a, b) => a.start - b.start);
+  const prefix = rowBefore ? rowBefore + " " : "";
+  let s = "", pos = 0;
+  for (const mk of marks) {
+    s += esc(raw.slice(pos, mk.start));
+    const around = normalizeAround(prefix + raw.slice(0, mk.start));
+    s += citBtn(esc(raw.slice(mk.start, mk.end)), mk.inner, ctx, mk.bracket, around);
+    pos = mk.end;
+  }
+  s += esc(raw.slice(pos));
   s = s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
   s = s.replace(/(https?:\/\/[^\s<）)]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-  s = s.replace(/（推算）|推算值|（推算值）/g, (m) => `<span class="est-inline" title="由累计数相减或年化推算，非公司直接披露">${m}</span>`);
+  s = s.replace(/（推算）|推算值|（推算值）/g, (x) => `<span class="est-inline" title="由累计数相减或年化推算，非公司直接披露">${x}</span>`);
   s = s.replace(/二手来源/g, `<span class="sec-inline">二手来源</span>`);
   s = s.replace(/&lt;br&gt;/g, "<br>");
   return s;
 }
-function citBtn(shown, inner, ctx, bracket) {
+function citBtn(shown, inner, ctx, bracket, around) {
   const plain = inner.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
   const pm = plain.match(/第\s?(\d+)(?:\s?[–\-、,，]\s?(\d+))?\s?页/);
   let snippet = null;
@@ -38,7 +56,7 @@ function citBtn(shown, inner, ctx, bracket) {
     const i = plain.search(/[：:]/);
     if (i >= 0) snippet = plain.slice(i + 1).replace(/^\s*「|」\s*$/g, "").trim();
   }
-  const k = HS.cits.push({ raw: plain, page: pm ? +pm[1] : null, page2: pm && pm[2] ? +pm[2] : null, snippet, ctx }) - 1;
+  const k = HS.cits.push({ raw: plain, page: pm ? +pm[1] : null, page2: pm && pm[2] ? +pm[2] : null, snippet, ctx, around: around || "" }) - 1;
   return `<button class="cit" data-hscit="${k}" title="${pm ? "打开出处" : "查看出处说明"}">${shown}</button>`;
 }
 function hsMd(md, ctx) {
@@ -56,7 +74,15 @@ function hsMd(md, ctx) {
       const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
       const head = cells(rows[0]);
       const body = rows.slice(rows[1] && /^\|\s*-/.test(rows[1]) ? 2 : 1).map(cells);
-      out += `<div class="tblwrap"><table class="mdt"><thead><tr>${head.map((h) => `<th>${hsInline(h, ctx)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c, j) => `<td class="${j === 0 ? "c0" : (c.length <= 16 ? "nw" : "")}">${hsInline(c, ctx + " " + r[0])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      out += `<div class="tblwrap"><table class="mdt"><thead><tr>${head.map((h) => `<th>${hsInline(h, ctx)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => {
+        let prev = "";
+        const tds = r.map((c, j) => {
+          const html = hsInline(c, ctx + " " + (r[0] || ""), prev);
+          prev = (prev + " " + c).trim();
+          return `<td class="${j === 0 ? "c0" : (c.length <= 16 ? "nw" : "")}">${html}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("")}</tbody></table></div>`;
       continue;
     }
     let m;
@@ -324,9 +350,10 @@ async function openHsCite(k) {
     info = null;
   }
   const q = cit.snippet || "";
+  const around = cit.around || "";
   try {
     if (src && src.local_doc_id && (cit.page || q) && !info) {
-      info = await api(`/api/hstech/locate?doc_id=${encodeURIComponent(src.local_doc_id)}&page=${cit.page || 0}&q=${encodeURIComponent(q)}`);
+      info = await api(`/api/hstech/locate?doc_id=${encodeURIComponent(src.local_doc_id)}&page=${cit.page || 0}&q=${encodeURIComponent(q)}&around=${encodeURIComponent(around)}`);
     }
   } catch (e) {
     info = null;
@@ -337,9 +364,12 @@ async function openHsCite(k) {
     vscroll.innerHTML = `<div class="pagewrap" id="pagewrap"><img src="${U(`/api/page/${encodeURIComponent(src.local_doc_id)}/${pgNo}.png`)}" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'vempty',textContent:'这一页的图像没有收录。请用「打开公告原文」查看原文件。'}))" alt="${esc(src.title)} 第 ${pgNo} 页">${rects}</div>`;
     const img = $("#pagewrap img");
     img.onload = () => { const h = $("#pagewrap .hl"); if (h) h.scrollIntoView({ block: "center", behavior: "smooth" }); };
-    const status = !q ? "这处引用只写了页码、没有原文短句，因此只打开该页，不做高亮。"
-      : (info.found || []).length ? `已在该页原文中找到这段短句并高亮（${info.found.length} 处）。${info.searched ? "页码由系统在文件中查找得出，备忘录原文没有写页码。" : ""}`
-      : "在该页原文中没有找到这段短句，因此不做高亮；请对照页面人工核对。";
+    const nFound = (info.found || []).length;
+    const status = nFound
+      ? (q ? `已在该页原文中找到这段短句并高亮（${nFound} 处）。${info.searched ? "页码由系统在文件中查找得出，备忘录原文没有写页码。" : ""}`
+        : `已按这句话里的数字，在该页标出对应位置（${nFound} 处）。`)
+      : (q ? "在该页原文中没有找到这段短句，因此不做高亮；请对照页面人工核对。"
+        : "这句话里的数字在该页对不上，因此不做高亮。");
     foot.innerHTML = footBase + `<div class="fx ${(info.found || []).length ? "check-ok" : "check-bad"}">${status}</div>`;
   } else {
     let title, body;
