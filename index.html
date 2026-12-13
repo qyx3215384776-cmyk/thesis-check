@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>投资逻辑核对工作台</title>
+<meta name="description" content="财报季投资逻辑核对工作台：恒生科技指数 50 家成份股投资备忘录（模拟示例），以及逐条对照公告原文、带页码与高亮的规则核对。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="逻辑卡">
+    <div class="brand">
+      <h1>投资逻辑核对工作台</h1>
+      <p>财报季逐条对照投资逻辑与公告原文</p>
+    </div>
+    <h2>恒生科技覆盖</h2>
+    <ul class="cardlist" id="hslist"></ul>
+    <div class="hsnav">
+      <input type="search" id="hsnav-q" placeholder="搜索代码或名称" aria-label="在侧栏中搜索公司">
+      <div class="hsnav-list" id="hsnav-list" role="navigation" aria-label="50 家公司"></div>
+    </div>
+    <h2>工作台逻辑库</h2>
+    <ul class="cardlist" id="cardlist"></ul>
+    <div class="new"><button class="btn" id="btn-new">新建逻辑卡</button></div>
+    <div class="foot" id="railfoot"></div>
+  </nav>
+
+  <main class="main">
+    <header class="head" id="head"></header>
+    <section class="body" id="body" tabindex="-1"><div class="loading">正在载入…</div></section>
+  </main>
+
+  <aside class="viewer" id="viewer" aria-label="原文查看器">
+    <div class="vhead" id="vhead">
+      <div class="vt">原文</div>
+    </div>
+    <div class="vscroll" id="vscroll">
+      <div class="vempty">
+        <h3>点任意带黄色底线的数字</h3>
+        <p>这里会打开对应公告的那一页，并用荧光笔标出原文位置。每个结论都能追到原文；找不到原文的，系统标为「无法判断」。</p>
+      </div>
+    </div>
+    <div class="vfoot" id="vfoot" hidden></div>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="static.js"></script>
+<script src="hs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
