@@ -1,6 +1,6 @@
 /* 投资逻辑核对工作台
    底稿纸：冷灰蓝底；正文黑体，标题宋体；唯一醒目元素是荧光笔黄的原文高亮。
-   「无法判断」用斜线阴影，和「被削弱」在视觉上分开——数据没提到 ≠ 数据不支持。 */
+   「暂无法验证」用斜线阴影，和「不及预期」在视觉上分开——数据没提到 ≠ 数据不支持。 */
 :root {
   --paper: #eceff3;
   --sheet: #ffffff;
@@ -86,12 +86,12 @@ a { color: var(--focus); }
 /* ---------- 结论印章 ---------- */
 .verdict {
   display: inline-flex; align-items: center; justify-content: center; min-width: 66px; padding: 2px 8px;
-  border-radius: 3px; font-weight: 700; font-size: 13px; border: 1.5px solid currentColor; white-space: nowrap;
+  border-radius: 3px; font-weight: 700; font-size: 12px; border: 1.5px solid currentColor; white-space: nowrap;
 }
-.v-被证实 { color: var(--ok); background: var(--ok-bg); }
-.v-被削弱 { color: var(--weak); background: var(--weak-bg); }
-.v-被推翻 { color: var(--bad); background: var(--bad-bg); }
-.v-无法判断 {
+.v-符合预期 { color: var(--ok); background: var(--ok-bg); }
+.v-不及预期 { color: var(--weak); background: var(--weak-bg); }
+.v-显著不及预期 { color: var(--bad); background: var(--bad-bg); }
+.v-暂无法验证 {
   color: var(--na);
   background: repeating-linear-gradient(135deg, var(--na-bg) 0 5px, #f6f7f9 5px 10px);
   border-style: dashed;
@@ -192,8 +192,8 @@ textarea.note { width: 100%; min-height: 54px; border: 1px solid var(--rule); bo
 .timeline .arrow { color: var(--ink-3); }
 .track { display: flex; align-items: center; gap: 0; margin-top: 4px; }
 .track span { height: 6px; flex: 1; }
-.track .t-被证实 { background: var(--ok); } .track .t-被削弱 { background: #d79a3a; } .track .t-被推翻 { background: var(--bad); }
-.track .t-无法判断 { background: repeating-linear-gradient(135deg, #aab3c1 0 3px, #e3e7ec 3px 6px); }
+.track .t-符合预期 { background: var(--ok); } .track .t-不及预期 { background: #d79a3a; } .track .t-显著不及预期 { background: var(--bad); }
+.track .t-暂无法验证 { background: repeating-linear-gradient(135deg, #aab3c1 0 3px, #e3e7ec 3px 6px); }
 .note-box { font-size: 13px; color: var(--ink-2); background: var(--sheet); border: 1px solid var(--rule); padding: 10px 14px; margin-bottom: 14px; }
 
 /* ---------- 变化清单 ---------- */
@@ -361,8 +361,8 @@ code.expr { font-family: "DejaVu Sans Mono", "Consolas", monospace; font-size: 1
 .hs-table td.nw { white-space: nowrap; }
 .hs-table td.cnt { font-weight: 600; font-size: 14px; }
 .hs-table td.cnt.zero { color: #b5bcc7; font-weight: 400; }
-.hs-table td.c-被证实 { color: var(--ok); } .hs-table td.c-被削弱 { color: var(--weak); }
-.hs-table td.c-被推翻 { color: var(--bad); } .hs-table td.c-无法判断 { color: var(--na); }
+.hs-table td.c-符合预期 { color: var(--ok); } .hs-table td.c-不及预期 { color: var(--weak); }
+.hs-table td.c-显著不及预期 { color: var(--bad); } .hs-table td.c-暂无法验证 { color: var(--na); }
 .hs-row { cursor: pointer; }
 .hs-row td { border-top: 1px solid var(--rule-2); }
 .hs-sumrow td { padding: 0 8px 10px; color: var(--ink-2); font-size: 12.5px; line-height: 1.55; cursor: pointer; }

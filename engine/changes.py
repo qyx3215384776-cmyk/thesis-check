@@ -224,7 +224,7 @@ def omissions(store, card, company, period, prev_period):
             f = pf[0]
             v = f["text"] if f.get("text") else fmt_value(m, f["value"])
             items.append({"category": "上期提过、本期没再提", "kind": "指标", "title": f"指标「{label(m)}」",
-                          "detail": f"上期披露：{v}（{store.docs[f['cite']['doc_id']]['doc_type']}）。本期材料未披露，相关假设只能判为「无法判断」，不能用总量推断分项。",
+                          "detail": f"上期披露：{v}（{store.docs[f['cite']['doc_id']]['doc_type']}）。本期材料未披露，相关假设只能判为「暂无法验证」，不能用总量推断分项。",
                           "cites": [f["cite"]]})
     cur = store.docs_for(company, period)
     prev = store.docs_for(company, prev_period)

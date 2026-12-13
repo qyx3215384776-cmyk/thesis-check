@@ -17,7 +17,7 @@ from engine import llm  # noqa: E402
 from engine.metrics import METRICS  # noqa: E402
 from engine.service import ENGINE_VERSION, Workspace  # noqa: E402
 from engine.splitter import split  # noqa: E402
-from engine import hstech  # noqa: E402
+from engine import filings, hstech  # noqa: E402
 from engine.docindex import get_index  # noqa: E402
 
 app = FastAPI(title="投资逻辑核对工作台")
@@ -121,6 +121,11 @@ def cite(doc_id: str, page: int, start: int = 0, end: int = 0):
 
 @app.get("/api/page/{doc_id}/{page}.png")
 def page_png(doc_id: str, page: int):
+    if doc_id.startswith("f_"):
+        path = filings.ensure_image(doc_id, page)
+        if not path:
+            raise HTTPException(404, "没有这一页的图像")
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "max-age=86400"})
     if not WS.doc(doc_id):
         raise HTTPException(404, "没有这份材料")
     return FileResponse(WS.render_page(doc_id, page), media_type="image/png",
@@ -225,6 +230,11 @@ def hs_export(code: str):
 
 @app.get("/api/hstech/locate")
 def hs_locate(doc_id: str, page: int, q: str = ""):
+    if doc_id.startswith("f_"):
+        try:
+            return filings.locate(doc_id, page, q)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
     d = WS.doc(doc_id)
     if not d:
         raise HTTPException(404, "没有这份材料")

@@ -36,19 +36,19 @@ def test_rects_are_on_page(ws):
 
 
 def test_missing_is_not_unsupported(ws):
-    """三季报没有分地区收入：必须判「无法判断（数据没提到）」，不能因为总收入单季转负就判被削弱。"""
+    """三季报没有分地区收入：必须判「暂无法验证（数据没提到）」，不能因为总收入单季转负就判不及预期。"""
     r = evaluate_hypothesis(ws.store, _hyp(ws, "midea", "M1"), "midea", "2026Q3", "2026H1")
-    assert r["verdict"] == "无法判断" and r["gap_kind"] == "数据没提到"
+    assert r["verdict"] == "暂无法验证" and r["gap_kind"] == "数据没提到"
 
 
 def test_unsupported_is_weakened(ws):
     r = evaluate_hypothesis(ws.store, _hyp(ws, "midea", "M5"), "midea", "2026Q3", "2026H1")
-    assert r["verdict"] == "被削弱"
+    assert r["verdict"] == "不及预期"
 
 
 def test_q3_verdicts(ws):
-    expect = {"M1": "无法判断", "M2": "被证实", "M3": "被证实", "M4": "被证实", "M5": "被削弱",
-              "C1": "被证实", "C2": "被削弱", "C3": "被证实", "C4": "被证实", "C5": "无法判断"}
+    expect = {"M1": "暂无法验证", "M2": "符合预期", "M3": "符合预期", "M4": "符合预期", "M5": "不及预期",
+              "C1": "符合预期", "C2": "不及预期", "C3": "符合预期", "C4": "符合预期", "C5": "暂无法验证"}
     for hid, v in expect.items():
         card = "midea" if hid.startswith("M") else "chinacoal"
         r = evaluate_hypothesis(ws.store, _hyp(ws, card, hid), card, "2026Q3", "2026H1")

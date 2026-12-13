@@ -1,9 +1,9 @@
 """核对引擎：用规则把假设与事实逐条对照，给出四种结论之一。
 
-- 被证实：所有可评估条件都满足；
-- 被削弱：至少一个条件有数据且不满足（数据不支持）；
-- 被推翻：命中卡片写明的推翻条件；
-- 无法判断：需要的数据本期没有披露（数据没提到），或只有口径不可比的数据。
+- 符合预期：所有可评估条件都满足；
+- 不及预期：至少一个条件有数据且不满足（数据不支持）；
+- 显著不及预期：命中卡片写明的显著不及预期条件；
+- 暂无法验证：需要的数据本期没有披露（数据没提到），或只有口径不可比的数据。
 
 数字比较全部在这里由代码完成。条件写成受限表达式，例如
     building_rev.yoy >= 0.05 and robotics_rev.yoy >= 0.05
@@ -17,7 +17,7 @@ import operator
 from .facts import STD_LABEL, period_progress
 from .metrics import fmt_field, kind, label
 
-VERDICTS = ["被证实", "被削弱", "被推翻", "无法判断"]
+VERDICTS = ["符合预期", "不及预期", "显著不及预期", "暂无法验证"]
 FIELDS = {"value", "prior", "yoy", "change", "pp"}
 FIELD_LABEL = {"value": "", "prior": "（上年同期）", "yoy": "同比", "change": "同比增减额", "pp": "同比变动"}
 
@@ -262,7 +262,7 @@ def eval_condition(store, cond, company, period, prev_period, standard, opts):
                 "explain": res.reason + ("（基线模式：缺失按不支持处理）" if opts.get("missing_as_fail") else ""),
                 "steps": ev.steps, "facts": used_ids}
     return {"id": cond["id"], "label": cond["label"], "status": "pass" if res else "fail",
-            "explain": "；".join(("✓ " if s["ok"] else "✗ ") + s["text"] for s in ev.steps),
+            "explain": "；".join(("达到：" if s["ok"] else "未达到：") + s["text"] for s in ev.steps),
             "steps": ev.steps, "facts": used_ids}
 
 
@@ -287,20 +287,20 @@ def evaluate_hypothesis(store, hyp, company, period, prev_period, opts=None):
     fails = [c for c in active if c["status"] == "fail"]
     gaps = [c for c in active if c["status"] in ("missing", "incompatible", "error")]
     if refute and refute["status"] == "pass":
-        verdict, reason = "被推翻", "命中推翻条件：" + hyp["refute"]["label"]
+        verdict, reason = "显著不及预期", "命中显著不及预期条件：" + hyp["refute"]["label"]
     elif fails:
-        verdict, reason = "被削弱", "数据不支持：" + "；".join(c["label"] for c in fails)
+        verdict, reason = "不及预期", "数据不支持：" + "；".join(c["label"] for c in fails)
     elif gaps:
-        verdict = "无法判断"
+        verdict = "暂无法验证"
         kinds = {c["status"] for c in gaps}
         why = "口径不可比" if kinds == {"incompatible"} else "数据没提到"
         reason = f"{why}：" + "；".join(c["label"] for c in gaps)
         if passes:
             reason += f"（其余 {len(passes)} 个条件已满足，属部分可判断）"
     elif not active:
-        verdict, reason = "无法判断", "数据没提到：本期报告类型不涉及本条假设所需的披露"
+        verdict, reason = "暂无法验证", "数据没提到：本期报告类型不涉及本条假设所需的披露"
     else:
-        verdict, reason = "被证实", "所有条件均满足"
+        verdict, reason = "符合预期", "所有条件均满足"
     facts = []
     for c in conds + ([refute] if refute else []):
         for fid in c.get("facts", []):
@@ -311,11 +311,11 @@ def evaluate_hypothesis(store, hyp, company, period, prev_period, opts=None):
             if fid not in facts:
                 facts.append(fid)
     gap_kind = None
-    if verdict == "无法判断":
+    if verdict == "暂无法验证":
         gap_kind = "口径不可比" if gaps and {c["status"] for c in gaps} == {"incompatible"} else "数据没提到"
     return {
         "hyp_id": hyp["id"], "period": period, "verdict": verdict, "reason": reason,
-        "gap_kind": gap_kind, "partial": bool(verdict == "无法判断" and passes),
+        "gap_kind": gap_kind, "partial": bool(verdict == "暂无法验证" and passes),
         "conditions": conds, "refute": refute, "signals": signals, "facts": facts,
     }
 

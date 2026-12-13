@@ -245,7 +245,7 @@ class Workspace:
                 "review": reviews.get(h["id"], {}),
             })
         summary = {v: sum(1 for x in rows if x["result"]["verdict"] == v) for v in
-                   ["被证实", "被削弱", "被推翻", "无法判断"]}
+                   ["符合预期", "不及预期", "显著不及预期", "暂无法验证"]}
         docs = [self._doc_view(d) for d in self.store.docs_for(card["company"], period)]
         return {"card": self._card_view(card), "period": period, "prev_period": prev,
                 "period_label": period_label(self.reg, period),
@@ -293,11 +293,11 @@ class Workspace:
                 key_vals = []
                 for c in r["conditions"]:
                     if c["status"] in ("pass", "fail"):
-                        key_vals.append(("✓ " if c["status"] == "pass" else "✗ ") + c["explain"].lstrip("✓✗ "))
+                        key_vals.append(re.sub(r"^[✓✗]\s*", "", c["explain"]))
                     elif c["status"] in ("missing", "incompatible"):
                         key_vals.append("— " + c["explain"])
                 if r.get("refute") and r["refute"]["status"] == "pass":
-                    key_vals.insert(0, "推翻条件命中：" + r["refute"]["label"] + "（" + r["refute"]["explain"].replace("✓ ", "") + "）")
+                    key_vals.insert(0, "显著不及预期条件命中：" + r["refute"]["label"] + "（" + re.sub(r"^(达到：|未达到：)", "", r["refute"]["explain"]) + "）")
                 pts.append({"period": p, "period_label": period_label(self.reg, p), "verdict": r["verdict"],
                             "reason": r["reason"], "gap_kind": r["gap_kind"], "details": key_vals,
                             "signals": [s["label"] for s in r["signals"]],
@@ -310,7 +310,7 @@ class Workspace:
         return {"card": self._card_view(card), "periods": [{"id": p, "label": period_label(self.reg, p)} for p in periods],
                 "rows": rows,
                 "note": "时间线把同一条假设按卡片口径套用到已有各期材料上（含逻辑卡写成之前的期间，属于回溯检验）。"
-                        "各期主报告的会计准则不同，系统只在同一准则内比较；口径不可比时标为「无法判断」。"}
+                        "各期主报告的会计准则不同，系统只在同一准则内比较；口径不可比时标为「暂无法验证」。"}
 
     # ------------------------------------------------------------ 证据、变化清单
     def evidence(self, card_id, hyp_id, period=None):
@@ -352,7 +352,7 @@ class Workspace:
             for k in ("checked", "verdict_override", "note"):
                 if k in data:
                     new[k] = data[k]
-            if data.get("verdict_override") not in (None, "", "被证实", "被削弱", "被推翻", "无法判断"):
+            if data.get("verdict_override") not in (None, "", "符合预期", "不及预期", "显著不及预期", "暂无法验证"):
                 return {"ok": False, "error": "结论只能是四种之一"}
             new["updated_at"] = _now()
             hist.append({"at": new["updated_at"], **{k: data[k] for k in ("checked", "verdict_override", "note") if k in data}})

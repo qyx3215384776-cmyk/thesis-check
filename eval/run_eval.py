@@ -139,7 +139,7 @@ def run():
         adjud = it.get("adjudicated_verdict", it["gold_verdict"])
         fails = []
         if r["verdict"] != adjud:
-            if adjud == "无法判断" and r["verdict"] == "被削弱":
+            if adjud == "暂无法验证" and r["verdict"] == "不及预期":
                 fails.append("把「没提到」误判为「不支持」")
             else:
                 fails.append("口径混淆")
@@ -245,7 +245,7 @@ def run():
             agree_g += r["verdict"] == it["gold_verdict"]
             agree_a += r["verdict"] == adjud
             if r["verdict"] != adjud:
-                t = "把「没提到」误判为「不支持」" if (adjud == "无法判断" and r["verdict"] == "被削弱") else "口径混淆"
+                t = "把「没提到」误判为「不支持」" if (adjud == "暂无法验证" and r["verdict"] == "不及预期") else "口径混淆"
                 fails[t] += 1
                 flips.append(f"{it['hyp_id']}：{adjud} → {r['verdict']}")
             elif r["verdict"] != it["gold_verdict"]:
@@ -295,7 +295,7 @@ def run():
         "limitations": [
             "样本只有 2 家公司、10 条假设，一致率的统计意义有限。",
             "逻辑卡是事后根据公开信息模拟的，存在后视偏差；核对规则与提取器也是看过这些公告后写的，存在信息泄漏。",
-            "提取器按公告模板写成（A+H 季报、H 股中期/年度业绩、A 股半年报、中煤生产经营表等），换模板的公司大多指标会留空并判为「无法判断」，不会编数字，但覆盖率会显著下降。",
+            "提取器按公告模板写成（A+H 季报、H 股中期/年度业绩、A 股半年报、中煤生产经营表等），换模板的公司大多指标会留空并判为「暂无法验证」，不会编数字，但覆盖率会显著下降。",
             "文字反证靠关键词召回，存在误报（例如主题词碰巧出现）和漏报（用词不同），界面已标为「需人工判读」。",
             "中煤管理层表态来自财联社报道（二手来源），不是公司发布的业绩会纪要。",
             "人工示范本身有一处漏读（美的 M3 费用率），说明标准答案也需要按原文复核；本评测同时报告对照原稿和对照复核后答案两个一致率。",

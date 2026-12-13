@@ -150,13 +150,43 @@ def main():
             pages.add((d["doc_id"], d["page"]))
 
     import pymupdf
+    from engine import filings, hstech
     from engine.facts import load_registry
     reg = load_registry()
     by_id = {d["id"]: d for d in reg["docs"] if d.get("builtin")}
+    # 备忘录引用：用和界面相同的解析预先取回定位结果，这样静态版不依赖现场点击
+    hstech.load_memos.cache_clear()
+    for code, memo in hstech.load_memos().items():
+        view = get(f"/api/hstech/memo/{code}")
+        view_src = {(s.get("url"), s.get("title")): s for s in view["sources"]}
+        for cit in hstech.iter_cites(memo):
+            src, _reason = hstech.resolve_cite(memo, cit["raw"], cit.get("ctx") or "")
+            if not src:
+                continue
+            vs = view_src.get((src.get("url"), src.get("title")))
+            if not vs or not vs.get("local_doc_id"):
+                continue
+            if not cit.get("page") and not cit.get("snippet"):
+                continue
+            q = cit.get("snippet") or ""
+            get(f"/api/hstech/locate?doc_id={vs['local_doc_id']}&page={cit.get('page') or 0}&q={q}")
+    for k in list(api):
+        if k.startswith("/api/hstech/locate"):
+            d = get(k)
+            if d.get("page") and d.get("doc_id"):
+                pages.add((d["doc_id"], d["page"]))
     for doc_id, page in sorted(pages):
+        dest = os.path.join(OUT, "data", "pages", f"{doc_id}_{page}.png")
+        if str(doc_id).startswith("f_"):
+            img = filings.ensure_image(doc_id, page)
+            if img:
+                shutil.copy(img, dest)
+            continue
+        if doc_id not in by_id:
+            continue
         doc = pymupdf.open(by_id[doc_id]["path"])
         pix = doc[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.7, 1.7))
-        pix.save(os.path.join(OUT, "data", "pages", f"{doc_id}_{page}.png"))
+        pix.save(dest)
 
     # 原始 PDF、备忘录 Markdown、前端文件
     os.makedirs(os.path.join(OUT, "files"))

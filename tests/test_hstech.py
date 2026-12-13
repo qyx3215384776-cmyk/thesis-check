@@ -24,21 +24,21 @@ def test_fifty_codes_match_index_list():
 def test_validation_passes():
     ok, problems, summary = hstech.validate()
     assert ok, problems
-    assert summary["totals"] == {"被证实": 184, "被削弱": 53, "被推翻": 2, "无法判断": 11}
-    assert summary["labels"] == {"维持": 24, "维持，但被部分削弱": 20, "被削弱": 4, "被部分削弱": 1, "被推翻": 1}
+    assert summary["totals"] == {"符合预期": 184, "不及预期": 53, "显著不及预期": 2, "暂无法验证": 11}
+    assert summary["labels"] == {"维持": 24, "维持，但部分假设不及预期": 20, "不及预期": 4, "部分假设不及预期": 1, "显著不及预期": 1}
 
 
 def test_weakened_and_refuted_companies():
     rows = {r["code"]: r["label"] for r in hstech.load_overview()["rows"]}
-    assert sorted(c for c, l in rows.items() if l == "被削弱") == ["0241", "0285", "1810", "6690"]
-    assert [c for c, l in rows.items() if l == "被部分削弱"] == ["9868"]
-    assert [c for c, l in rows.items() if l == "被推翻"] == ["1024"]
+    assert sorted(c for c, l in rows.items() if l == "不及预期") == ["0241", "0285", "1810", "6690"]
+    assert [c for c, l in rows.items() if l == "部分假设不及预期"] == ["9868"]
+    assert [c for c, l in rows.items() if l == "显著不及预期"] == ["1024"]
 
 
 def test_kuaishou_not_all_refuted():
     m = hstech.load_memos()["1024"]
     v = {r["id"]: r["verdict"] for r in m["check_rows"] if r["hard"]}
-    assert v == {"K1": "被推翻", "K2": "被推翻", "K3": "被削弱", "K4": "被证实", "K5": "被削弱"}
+    assert v == {"K1": "显著不及预期", "K2": "显著不及预期", "K3": "不及预期", "K4": "符合预期", "K5": "不及预期"}
     assert "−11.1%" in m["conclusion"] and "7.90 亿元" in m["conclusion"] and "4.17 亿" in m["conclusion"]
 
 
@@ -78,6 +78,24 @@ def test_valuation_keeps_caliber_notes_visible():
 def test_export_is_byte_identical():
     for code, m in hstech.load_memos().items():
         assert open(m["path"], "rb").read() == open(os.path.join(hstech.MEMO_DIR, m["file"]), "rb").read()
+
+
+def test_legacy_judgment_term_is_gone():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    term = "削" + "弱"  # 旧判定用语，源文件里不再连写
+    bad = []
+    for dirpath, _, files in os.walk(root):
+        if "/.git" in dirpath or "data/cache" in dirpath or "data/hstech/filings" in dirpath:
+            continue
+        for fn in files:
+            if os.path.splitext(fn)[1].lower() not in (".md", ".py", ".js", ".css", ".json", ".html"):
+                continue
+            if fn == "t2s.json":
+                continue
+            path = os.path.join(dirpath, fn)
+            if term in open(path, encoding="utf-8", errors="ignore").read():
+                bad.append(os.path.relpath(path, root))
+    assert bad == []
 
 
 def test_locate_does_not_guess():

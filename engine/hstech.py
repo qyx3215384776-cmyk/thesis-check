@@ -14,8 +14,8 @@ HS_DIR = os.path.join(ROOT, "data", "hstech")
 MEMO_DIR = os.path.join(HS_DIR, "memos")
 OVERVIEW_MD = os.path.join(HS_DIR, "恒生科技_50家备忘录总览.md")
 
-VERDICTS = ["被证实", "被削弱", "被推翻", "无法判断"]
-LABELS = ["维持", "维持，但被部分削弱", "被削弱", "被部分削弱", "被推翻"]
+VERDICTS = ["符合预期", "不及预期", "显著不及预期", "暂无法验证"]
+LABELS = ["维持", "维持，但部分假设不及预期", "不及预期", "部分假设不及预期", "显著不及预期"]
 
 # 恒生指数公司 2026-11-20 季度检讨后的 50 只成份股（任务说明给定的名单，按指数行业）
 INDEX_CONSTITUENTS = {
@@ -36,8 +36,8 @@ INTERNET_NOTE = "本工作台的阅读分组：以电商、本地生活、搜索
 # 核对表中结论单元格不是四种标准结论之一时，按同一份备忘录原文里的统计说明确定计数口径。
 # 每条都必须能在对应 Markdown 中找到 evidence 原文，否则校验失败。
 VERDICT_OVERRIDES = {
-    ("0300", "M3"): {"verdict": "无法判断",
-                     "evidence": "统计说明：为避免双条件假设造成歧义，结论统计采用：被证实 **M2、M4**（2）；被削弱 **M5**（1）；无法判断 **M1、M3**（2）。"},
+    ("0300", "M3"): {"verdict": "暂无法验证",
+                     "evidence": "统计说明：为避免双条件假设造成歧义，结论统计采用：符合预期 **M2、M4**（2）；不及预期 **M5**（1）；暂无法验证 **M1、M3**（2）。"},
 }
 
 GENERIC_DISCLAIMER = re.compile(r"模拟示例[：:]\s*不代表任何真实基金观点，也不构成投资建议。\s*")
@@ -90,8 +90,9 @@ def _split_sections(text):
 
 
 def _key(name):
-    for k, pat in [("conclusion", "结论"), ("thesis", "投资逻辑"), ("check", "本季业绩核对"), ("ops", "经营指标"),
-                   ("valuation", "估值"), ("catalysts", "催化剂"), ("next", "下一步跟踪"), ("sources", "材料来源")]:
+    for k, pat in [("conclusion", "结论"), ("thesis", "投资逻辑"), ("check", "本期业绩"), ("check", "本季业绩核对"),
+                   ("ops", "经营指标"), ("valuation", "估值"), ("catalysts", "催化剂"),
+                   ("next", "下一步跟踪"), ("sources", "材料来源")]:
         if name.startswith(pat):
             return k
     return "other"
@@ -102,7 +103,7 @@ def _parse_check(md):
     lines = md.splitlines()
     rows, other, in_table, done = [], [], False, False
     for ln in lines:
-        if not done and ln.startswith("| 假设 | 结论"):
+        if not done and ln.startswith("| 假设 |"):
             in_table = True
             continue
         if in_table and ln.startswith("|---"):
@@ -128,7 +129,7 @@ def _parse_thesis(md):
         if m:
             hyps.append({"id": m.group(1), "name": m.group(2), "condition": m.group(3)})
             continue
-        for k, pat in [("weaken", "事前设定的削弱情形"), ("refute", "事前设定的推翻情形"), ("unknown", "无法判断的情形")]:
+        for k, pat in [("weaken", "不及预期的触发条件"), ("refute", "显著不及预期的触发条件"), ("unknown", "暂无法验证的情形")]:
             if ln.startswith("- " + pat):
                 cases[k] = ln[2:].split("：", 1)[-1].strip()
     return hyps, cases
@@ -139,8 +140,18 @@ VAL_MAIN_START = re.compile(r"^-\s*\*\*?市值|^-\s*市值")
 
 
 def _parse_valuation(md):
-    """估值：收盘价、市值、估值倍数、口径说明与缺失项默认展示；股本、汇率、利润桥等输入放进折叠明细。
-    只做分组，不改一个字；每一行都会出现在两组之一。"""
+    """估值：正文给倍数和口径；「### 计算底稿」之后的股本、汇率、利润桥默认折叠。
+    只做分组，不改一个字。"""
+    if "### 计算底稿" in md:
+        main, _, detail = md.partition("### 计算底稿")
+        main = main.strip("\n")
+        detail = ("### 计算底稿\n" + detail).strip("\n")
+        return {
+            "main_md": main,
+            "detail_md": detail,
+            "n_main": len([ln for ln in main.splitlines() if ln.strip()]),
+            "n_detail": len([ln for ln in detail.splitlines() if ln.startswith("- ")]),
+        }
     items, cur = [], None
     for ln in md.splitlines():
         if not ln.strip():
@@ -248,7 +259,7 @@ def load_memos():
         conclusion = bold.group(1).strip() if bold else ""
         label_m = re.match(r"投资逻辑(.+?)[：:]", conclusion)
         label = label_m.group(1).strip() if label_m else None
-        cnt_m = re.search(r"逐条核对(?:（[^）]*）)?[：:]\s*被证实\s*(\d+)\s*条[，,]\s*被削弱\s*(\d+)\s*条[，,]\s*被推翻\s*(\d+)\s*条[，,]\s*无法判断\s*(\d+)\s*条", concl)
+        cnt_m = re.search(r"(?:对照结果|逐条核对)(?:（[^）]*）)?[：:]\s*符合预期\s*(\d+)\s*条[，,]\s*不及预期\s*(\d+)\s*条[，,]\s*显著不及预期\s*(\d+)\s*条[，,]\s*暂无法验证\s*(\d+)\s*条", concl)
         stated = dict(zip(VERDICTS, [int(x) for x in cnt_m.groups()])) if cnt_m else None
         rows, check_other = _parse_check(sections["check"]["md"])
         for r in rows:
@@ -260,7 +271,7 @@ def load_memos():
                 r["verdict"] = o["verdict"]
                 r["verdict_source"] = "同一备忘录的统计说明：" + o["evidence"]
                 r["override_ok"] = o["evidence"] in raw
-            r["gap_kind"] = "数据没提到" if r["verdict"] == "无法判断" and "没提到" in r["verdict_cell"] else None
+            r["gap_kind"] = "数据没提到" if r["verdict"] == "暂无法验证" and "没提到" in r["verdict_cell"] else None
         hard = [r for r in rows if r["hard"]]
         counted = {v: sum(1 for r in hard if r["verdict"] == v) for v in VERDICTS}
         hyps, cases = _parse_thesis(sections["thesis"]["md"])
@@ -323,8 +334,8 @@ def validate():
     labels = {}
     for r in ov["rows"]:
         labels[r["label"]] = labels.get(r["label"], 0) + 1
-    exp_totals = {"被证实": 184, "被削弱": 53, "被推翻": 2, "无法判断": 11}
-    exp_labels = {"维持": 24, "维持，但被部分削弱": 20, "被削弱": 4, "被部分削弱": 1, "被推翻": 1}
+    exp_totals = {"符合预期": 184, "不及预期": 53, "显著不及预期": 2, "暂无法验证": 11}
+    exp_labels = {"维持": 24, "维持，但部分假设不及预期": 20, "不及预期": 4, "部分假设不及预期": 1, "显著不及预期": 1}
     if totals != exp_totals:
         problems.append(f"五条硬假设合计 {totals} ≠ 预期 {exp_totals}")
     if labels != exp_labels:
@@ -342,7 +353,7 @@ def validate():
 CROSS_REFS = {
     ("0300", "M3"): {
         "card": "midea", "hyp": "M3",
-        "text": "工作台「逻辑库 → 美的集团」核对卡对同一条假设的规则核对结果为「被证实」：依据是三季报 PDF 第 12 页合并利润表中的「销售费用」，按营业收入计算的费用率同比下降。本备忘录原文记为「无法判断」。两处结论并列展示、未合并；计数按本备忘录原文。",
+        "text": "工作台「逻辑库 → 美的集团」核对卡对同一条假设的规则核对结果为「符合预期」：依据是三季报 PDF 第 12 页合并利润表中的「销售费用」，按营业收入计算的费用率同比下降。本备忘录原文记为「暂无法验证」。两处结论并列展示、未合并；计数按本备忘录原文。",
     },
 }
 
@@ -360,8 +371,9 @@ def memo_view(code, registry_docs):
     if not m:
         return None
     local = {_url_key(d.get("url")): d["id"] for d in registry_docs if d.get("url")}
+    from . import filings
     out = {k: v for k, v in m.items() if k != "path"}
-    out["sources"] = [{**s, "local_doc_id": local.get(_url_key(s["url"]))} for s in m["sources"]]
+    out["sources"] = [filings.annotate(s, local.get(_url_key(s["url"]))) for s in m["sources"]]
     out["cross_refs"] = {hid: v for (c, hid), v in CROSS_REFS.items() if c == code}
     codes = [r["code"] for r in load_overview()["rows"]]
     i = codes.index(code)
@@ -379,6 +391,136 @@ def overview_view():
     return {"rows": ov["rows"], "summary": summary, "valid": ok, "problems": problems,
             "industries": list(INDEX_CONSTITUENTS), "internet_note": INTERNET_NOTE,
             "intro": intro, "notes": notes}
+
+
+_CITE_BRACKET = re.compile(r"［([^［］]*?(?:PDF|页|頁)[^［］]*)］")
+_CITE_BARE = re.compile(
+    r"((?:本期|上期|中期|年度|年报|年報|经营更新|經營更新|公告)?\s?PDF(?:\s?(?:摘要|分部表|毛利节))?\s?第\s?\d+(?:\s?[–\-、,，]\s?\d+)*\s?页)"
+)
+
+
+def _cites_in(text, ctx):
+    """与前端 hs.js 同一套括号／裸页码识别，供预渲染页面使用。"""
+    if not text:
+        return []
+    spans = []
+    for m in _CITE_BRACKET.finditer(text):
+        inner = m.group(1)
+        pm = re.search(r"第\s?(\d+)", inner)
+        snippet = None
+        colon = re.search(r"[：:]", inner)
+        if colon:
+            snippet = inner[colon.end():].strip().strip("「」\" ")
+            if not snippet:
+                snippet = None
+        spans.append({"raw": inner, "page": int(pm.group(1)) if pm else None, "snippet": snippet,
+                      "ctx": ctx, "start": m.start(), "end": m.end()})
+    for m in _CITE_BARE.finditer(text):
+        if any(s["start"] <= m.start() < s["end"] for s in spans):
+            continue
+        pm = re.search(r"第\s?(\d+)", m.group(1))
+        spans.append({"raw": m.group(1), "page": int(pm.group(1)) if pm else None, "snippet": None,
+                      "ctx": ctx, "start": m.start(), "end": m.end()})
+    return spans
+
+
+def _walk_md_cites(md, base_ctx):
+    """段落、列表、表格的上下文与 hs.js 的 hsMd 对齐。"""
+    if not md:
+        return []
+    out, lines, i = [], md.splitlines(), 0
+    while i < len(lines):
+        ln = lines[i]
+        if ln.startswith("|") and i + 1 < len(lines) and re.match(r"^\|\s*-", lines[i + 1]):
+            i += 2
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = _cells(lines[i])
+                head = cells[0] if cells else ""
+                for c in cells:
+                    out.extend(_cites_in(c, base_ctx + " " + head))
+                i += 1
+            continue
+        m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", ln)
+        if m:
+            out.extend(_cites_in(m.group(3), base_ctx + " " + m.group(3)))
+        elif ln.strip():
+            out.extend(_cites_in(ln, base_ctx + " " + ln))
+        i += 1
+    return out
+
+
+def iter_cites(memo):
+    """备忘录里可点击的引用。核对表两列的上下文与界面一致。"""
+    out = []
+    for r in memo.get("check_rows") or []:
+        out.extend(_cites_in(r.get("cond_md") or "", "本期 " + (r.get("cond_md") or "")))
+        out.extend(_cites_in(r.get("prev_md") or "", "上期 " + (r.get("prev_md") or "")))
+    out.extend(_walk_md_cites(memo.get("check_other_md") or "", "本期"))
+    ctx_of = {"conclusion": "结论", "thesis": "投资逻辑", "ops": "本期", "catalysts": "本期", "next": "本期"}
+    for sec in memo.get("sections") or []:
+        key = sec.get("key")
+        if key == "check":
+            continue
+        if key == "valuation":
+            v = memo.get("valuation") or {}
+            out.extend(_walk_md_cites(v.get("main_md") or "", "估值"))
+            out.extend(_walk_md_cites(v.get("detail_md") or "", "估值"))
+            continue
+        if key == "sources":
+            for s in memo.get("sources") or []:
+                out.extend(_cites_in(s.get("text") or "", ""))
+            continue
+        out.extend(_walk_md_cites(sec.get("md") or "", ctx_of.get(key, key or "")))
+    return out
+
+
+def resolve_cite(memo, raw, ctx=""):
+    """把一处引用对应到材料来源。规则与 web/hs.js 的 hsResolve 一致。对不上就返回 None，不猜文件。"""
+    sources = memo.get("sources") or []
+
+    def by(role):
+        return next((s for s in sources if s.get("role") == role), None)
+
+    raw, ctx = raw or "", ctx or ""
+    blob = raw + " " + ctx[:200]
+    src, reason = None, ""
+    for pat, title_pat, why in (
+        (r"经营更新|經營更新", r"经营更新|經營更新", "引用文字点名了这份文件"),
+        (r"月报表|月報表|證券變動|股本变动|股本變動", r"月报表|月報表|證券變動|股本", "引用文字点名了这份文件"),
+        (r"翌日披露", r"翌日披露", "引用文字点名了这份文件"),
+        (r"中期報告|中期报告", r"中期報告|中期报告", "引用文字点名了这份文件"),
+        (r"演示|Presentation", r"Presentation|演示", "引用文字点名了这份文件"),
+    ):
+        if re.search(pat, raw):
+            hit = next((x for x in sources if re.search(title_pat, x.get("title") or "")), None)
+            if hit:
+                src, reason = hit, why
+                break
+    if src is None and re.search(r"本期", raw):
+        src, reason = by("current"), "引用写明「本期」"
+    if src is None and re.search(r"上期", raw):
+        src, reason = by("previous"), "引用写明「上期」"
+    if src is None and re.search(r"中期", raw):
+        src = by("current") if memo.get("period_kind") == "h1" else by("previous")
+        reason = "引用写明「中期」"
+    if src is None and re.search(r"年度|年报|年報|全年", raw):
+        src, reason = by("annual") or by("previous"), "引用写明年度文件"
+    if src is None:
+        for x in sources:
+            key = re.sub(r"（.*$", "", x.get("title") or "")
+            key = re.sub(r"^\S+\s", "", key)[:10]
+            if len(key) >= 6 and key in blob:
+                src, reason = x, "上下文写明了文件名"
+                break
+    if src is None and re.match(r"^上期", ctx):
+        src, reason = by("previous"), "出现在「上期」一列"
+    if src is None:
+        cur = by("current") or (sources[0] if sources else None)
+        if cur is not None:
+            src, reason = cur, "未写明文件，按本期公告对应"
+    if src is None:
+        return None, "引用无法对应到具体文件"
+    return src, reason
 
 
 def locate(idx, page, q):

@@ -3,7 +3,7 @@
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const VERDICTS = ["被证实", "被削弱", "被推翻", "无法判断"];
+const VERDICTS = ["符合预期", "不及预期", "显著不及预期", "暂无法验证"];
 const STATUS = { pass: "满足", fail: "不满足", missing: "没提到", incompatible: "口径不可比", na: "不适用", neutral: "无相关表态", error: "表达式错误" };
 const VIEWS = [["check", "检查表"], ["timeline", "逻辑演变"], ["changes", "本季变化"], ["card", "逻辑卡"], ["docs", "材料"], ["eval", "评测"]];
 
@@ -179,7 +179,7 @@ function renderCheck() {
       <thead><tr><th style="width:92px">结论</th><th style="width:25%">假设</th><th>本期实际值<br>${esc(ck.period_label)}</th><th>上期值<br>${esc(ck.prev_period_label || "—")}</th><th style="width:124px">原文位置与反方证据</th><th style="width:126px">复核</th></tr></thead>
       <tbody>${ck.rows.map(rowHTML).join("")}</tbody>
     </table>
-    <p class="meta-line">结论由规则代码逐条比较得出：被证实＝条件都满足；被削弱＝有数据且不满足（数据不支持）；被推翻＝命中卡片写明的推翻条件；无法判断＝本期没有披露所需数据（数据没提到）或只有口径不可比的数据。</p>`;
+    <p class="meta-line">结论由规则代码逐条比较得出：符合预期＝条件都满足；不及预期＝有数据且不满足（数据不支持）；显著不及预期＝命中卡片写明的显著不及预期条件；暂无法验证＝本期没有披露所需数据（数据没提到）或只有口径不可比的数据。</p>`;
   for (const id of S.open) { const r = ck.rows.find((x) => x.hyp.id === id); if (r) toggleRow(id, true); }
 }
 
@@ -229,7 +229,7 @@ async function toggleRow(id, forceOpen) {
       <div><div>${esc(c.label)}</div><div class="explain">${esc(c.explain)}</div>
       ${c.facts && c.facts.length ? `<div class="pages" style="margin-top:4px">${c.facts.map((f) => markBtn(f, f.label + " " + f.cite.page_label)).join(" ")}</div>` : ""}</div></div>`).join("");
   const sig = r.signals.map((s) => `<div class="signal"><b>提示</b>：${esc(s.label)}<div class="explain">${esc(s.explain)}</div></div>`).join("");
-  const ref = r.refute ? `<div class="meta-line">推翻条件：${esc(r.refute.label)}（${STATUS[r.refute.status] === "满足" ? "已命中" : r.refute.status === "fail" ? "未命中" : "无法评估：" + esc(r.refute.explain)}）</div>` : "";
+  const ref = r.refute ? `<div class="meta-line">显著不及预期条件：${esc(r.refute.label)}（${STATUS[r.refute.status] === "满足" ? "已命中" : r.refute.status === "fail" ? "未命中" : "无法评估：" + esc(r.refute.explain)}）</div>` : "";
   const tr2 = document.createElement("tr");
   tr2.className = "detail";
   tr2.innerHTML = `<td colspan="6"><div class="grid">
@@ -331,11 +331,11 @@ async function renderCard(editing) {
         <p style="margin-top:4px">${esc(h.statement)}</p>
         <dl class="kv"><dt>判断口径</dt><dd>${esc(h.caliber || "—")}</dd><dt>本期看哪里</dt><dd>${esc(h.where || "—")}</dd>
         <dt>规则条件</dt><dd>${(h.conditions || []).map((c) => `${esc(c.label)}${c.expr ? ` <code class="expr">${esc(c.expr)}</code>` : ' <span class="tag std">管理层表态</span>'}${c.applies_to ? `（仅 ${esc(c.applies_to.join("/"))}）` : ""}`).join("<br>") || "—"}</dd>
-        ${h.refute ? `<dt>推翻条件</dt><dd>${esc(h.refute.label)} <code class="expr">${esc(h.refute.expr)}</code></dd>` : ""}
+        ${h.refute ? `<dt>显著不及预期条件</dt><dd>${esc(h.refute.label)} <code class="expr">${esc(h.refute.expr)}</code></dd>` : ""}
         ${(h.signals || []).length ? `<dt>提示信号</dt><dd>${h.signals.map((s) => esc(s.label)).join("<br>")}</dd>` : ""}</dl></div>`).join("")}
       <h3>要跟踪的 KPI</h3><p>${esc((card.kpis || []).join("；"))}</p>
-      <h3>什么情况算逻辑被削弱或推翻</h3>
-      <dl class="kv"><dt>被削弱</dt><dd>${esc(card.weaken || "—")}</dd><dt>被推翻</dt><dd>${esc(card.refute || "—")}</dd><dt>无法判断</dt><dd>${esc(card.unknown || "—")}</dd></dl>
+      <h3>什么情况算逻辑不及预期或显著不及预期</h3>
+      <dl class="kv"><dt>不及预期</dt><dd>${esc(card.weaken || "—")}</dd><dt>显著不及预期</dt><dd>${esc(card.refute || "—")}</dd><dt>暂无法验证</dt><dd>${esc(card.unknown || "—")}</dd></dl>
     </div>`;
   $("#btn-edit").onclick = () => renderEditor(card, false);
   const rs = $("#btn-reset");
@@ -356,7 +356,7 @@ function hypEditorHTML(h, i) {
     <label>判断口径（用哪张表、哪个期间、是否合并口径、哪种会计准则）</label><input type="text" data-f="caliber" value="${esc(h.caliber || "")}">
     <label>会计准则要求</label><select data-f="standard">
       ${[["any", "不限（同一准则内比较）"], ["PRC", "中国企业会计准则"], ["IFRS", "国际财务报告准则"]].map(([v, l]) => `<option value="${v}" ${((h.basis || {}).standard || "any") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
-    <label>规则条件（全部满足＝被证实；任一不满足＝被削弱；缺数据＝无法判断）</label>
+    <label>规则条件（全部满足＝符合预期；任一不满足＝不及预期；缺数据＝暂无法验证）</label>
     <div class="conds">${conds}</div>
     <button class="btn small" data-addcond style="margin-top:6px">添加条件</button>
   </div>`;
@@ -367,8 +367,8 @@ function renderEditor(card, isNew, target) {
       ${isNew ? "" : `<p class="meta-line">编辑后保存，检查表会按新条件重新核对。条件表达式可用字段：value 本期值、prior 上年同期、yoy 同比、change 同比增减额、pp 百分点变动；prev.指标.字段 表示上一期；PROGRESS 表示期间进度。</p>`}
       <label>卡片标题</label><input type="text" id="ed-title" value="${esc(card.title)}">
       <label>核心逻辑</label><textarea id="ed-core">${esc(card.core_logic || "")}</textarea>
-      <label>什么情况算被削弱</label><textarea id="ed-weaken">${esc(card.weaken || "")}</textarea>
-      <label>什么情况算被推翻</label><textarea id="ed-refute">${esc(card.refute || "")}</textarea>
+      <label>什么情况算不及预期</label><textarea id="ed-weaken">${esc(card.weaken || "")}</textarea>
+      <label>什么情况算显著不及预期</label><textarea id="ed-refute">${esc(card.refute || "")}</textarea>
       <div id="ed-hyps">${card.hypotheses.map(hypEditorHTML).join("")}</div>
       <div class="toolbar" style="margin-top:10px"><button class="btn" id="ed-addhyp">添加假设</button>
         <label style="margin:0;font-size:12px">指标速查 <select id="ed-metrics" style="width:auto">${metricOptions()}</select></label>
@@ -439,7 +439,7 @@ function renderNew() {
     const r = await api("/api/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
     const company = $("#nw-company").value;
     const card = { id: $("#nw-id").value.trim(), company, title: $("#nw-title").value.trim() || (S.meta.companies[company].name + "（自建逻辑）"),
-      simulated: false, core_logic: text, kpis: [], weaken: "", refute: "", unknown: "报告期未披露对应指标时判为无法判断。", hypotheses: r.hypotheses };
+      simulated: false, core_logic: text, kpis: [], weaken: "", refute: "", unknown: "报告期未披露对应指标时判为暂无法验证。", hypotheses: r.hypotheses };
     $("#nw-out").innerHTML = `<p class="okmsg">${esc(r.method)}：得到 ${r.hypotheses.length} 条假设草稿。请逐条确认。</p>
       ${r.warnings.map((w) => `<p class="warn">${esc(w)}</p>`).join("")}`;
     renderEditor(card, true, $("#nw-editor"));

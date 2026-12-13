@@ -1,10 +1,10 @@
 {
   "source": "示例投资逻辑卡与示范核对.md（人工示范核对，2026 年三季报为本期、2026 中报为上期）",
   "units": "金额：亿元；同比与比率：小数；百分点：pp；价格：元/吨；产量：万吨",
-  "verdict_mapping_note": "人工示范中的「部分可判断」按逻辑卡自己的规则映射：只要有条件「数据没提到」且没有条件不满足，即为「无法判断」。",
+  "verdict_mapping_note": "人工示范中的「部分可判断」按逻辑卡自己的规则映射：只要有条件「数据没提到」且没有条件不满足，即为「暂无法验证」。",
   "items": [
     {"hyp_id": "M1", "card": "midea", "title": "海外接棒",
-     "gold_verdict": "无法判断", "gold_gap": "数据没提到", "gold_text": "无法判断（数据没提到）",
+     "gold_verdict": "暂无法验证", "gold_gap": "数据没提到", "gold_text": "暂无法验证（数据没提到）",
      "values": [
        {"role": "current", "metric": "overseas_rev", "field": "value", "expect": null, "note": "三季报未披露分地区收入"},
        {"role": "previous", "metric": "overseas_rev", "field": "value", "expect": 1131.27, "doc": "midea_2026h1_h", "page": 83, "verify": "113,127"},
@@ -14,7 +14,7 @@
        {"role": "previous", "metric": "domestic_rev", "field": "yoy", "expect": 0.019, "doc": "midea_2026h1_h", "page": 83, "verify": "1.9%"}
      ]},
     {"hyp_id": "M2", "card": "midea", "title": "ToB 增长接力",
-     "gold_verdict": "被证实", "gold_text": "被证实",
+     "gold_verdict": "符合预期", "gold_text": "符合预期",
      "values": [
        {"role": "current", "metric": "building_rev", "field": "value", "expect": 309, "doc": "midea_2026q3", "page": 2, "verify": "309亿"},
        {"role": "current", "metric": "building_rev", "field": "yoy", "expect": 0.10, "doc": "midea_2026q3", "page": 2, "verify": "增长10%"},
@@ -30,9 +30,9 @@
        {"role": "previous", "metric": "industrial_rev", "field": "yoy", "expect": -0.1272, "doc": "midea_2026h1_h", "page": 82, "verify": "-12.7%", "tol": 0.0006}
      ]},
     {"hyp_id": "M3", "card": "midea", "title": "毛利率防守",
-     "gold_verdict": "无法判断", "gold_gap": "数据没提到",
-     "gold_text": "部分可判断：毛利率条件被证实；费用率条件无法判断（数据没提到）",
-     "adjudicated_verdict": "被证实",
+     "gold_verdict": "暂无法验证", "gold_gap": "数据没提到",
+     "gold_text": "部分可判断：毛利率条件符合预期；费用率条件暂无法验证（数据没提到）",
+     "adjudicated_verdict": "符合预期",
      "adjudication": {"reason": "三季报 PDF 第 12 页合并利润表披露了销售费用：2026 年 1-9 月 30,281,294 千元，上年同期 32,835,299 千元。按营业收入计算的销售费用率 8.24%，上年同期 9.04%，同比下降 0.80 个百分点，满足「费用率同比下降」。卡片 M3 自己规定统一用中国企业会计准则口径（A 股中报与三季报），三季报利润表正属此口径，因此人工示范的「费用率三季报未披露」是漏读。",
                       "doc": "midea_2026q3", "page": 12, "verify": ["30,281,294", "32,835,299"]},
      "values": [
@@ -47,7 +47,7 @@
        {"role": "previous", "metric": "selling_mkt_ratio_h", "field": "pp", "expect": -0.9, "doc": "midea_2026h1_h", "page": 84, "verify": "降低0.9%"}
      ]},
     {"hyp_id": "M4", "card": "midea", "title": "主业盈利质量",
-     "gold_verdict": "被证实", "gold_text": "累计口径被证实；单季口径被削弱（提示）", "gold_signal": true,
+     "gold_verdict": "符合预期", "gold_text": "累计口径符合预期；单季口径不及预期（提示）", "gold_signal": true,
      "values": [
        {"role": "current", "metric": "deducted_np", "field": "value", "expect": 287.88, "doc": "midea_2026q3", "page": 2, "verify": "28,787,970", "tol": 0.006},
        {"role": "current", "metric": "deducted_np", "field": "yoy", "expect": -0.2249, "doc": "midea_2026q3", "page": 2, "verify": "-22.49%"},
@@ -61,7 +61,7 @@
        {"role": "previous", "metric": "np_parent", "field": "yoy", "expect": 0.0166, "doc": "midea_2026h1_a", "page": 9, "verify": "1.66%"}
      ]},
     {"hyp_id": "M5", "card": "midea", "title": "现金含量",
-     "gold_verdict": "被削弱", "gold_text": "被削弱（数据不支持）",
+     "gold_verdict": "不及预期", "gold_text": "不及预期（数据不支持）",
      "values": [
        {"role": "current", "metric": "ocf", "field": "value", "expect": 401.87, "doc": "midea_2026q3", "page": 2, "verify": "40,187,380", "tol": 0.006},
        {"role": "current", "metric": "ocf", "field": "yoy", "expect": -0.2958, "doc": "midea_2026q3", "page": 2, "verify": "-29.58%"},
@@ -71,7 +71,7 @@
        {"role": "previous", "metric": "ocf_to_np", "field": "value", "expect": 1.42, "tol": 0.006}
      ]},
     {"hyp_id": "C1", "card": "chinacoal", "title": "价格覆盖成本",
-     "gold_verdict": "被证实", "gold_text": "被证实",
+     "gold_verdict": "符合预期", "gold_text": "符合预期",
      "values": [
        {"role": "current", "metric": "coal_price", "field": "value", "expect": 557, "doc": "chinacoal_2026q3", "page": 9, "verify": "557"},
        {"role": "current", "metric": "coal_price", "field": "change", "expect": 83, "doc": "chinacoal_2026q3", "page": 9, "verify": "83"},
@@ -89,7 +89,7 @@
        {"role": "previous", "metric": "coal_gp", "field": "yoy", "expect": 0.069, "doc": "chinacoal_2026h1", "page": 31, "verify": "6.9%"}
      ]},
     {"hyp_id": "C2", "card": "chinacoal", "title": "产量计划可达",
-     "gold_verdict": "被削弱", "gold_text": "被削弱（数据不支持，且管理层表态负面）",
+     "gold_verdict": "不及预期", "gold_text": "不及预期（数据不支持，且管理层表态负面）",
      "values": [
        {"role": "current", "metric": "coal_output", "field": "value", "expect": 9338, "doc": "chinacoal_2026q3", "page": 5, "verify": "9,338"},
        {"role": "current", "metric": "coal_output", "field": "yoy", "expect": -0.081, "doc": "chinacoal_2026q3", "page": 5, "verify": "-8.1"},
@@ -102,7 +102,7 @@
        {"role": "previous", "metric": "coal_sales_self", "field": "yoy", "expect": -0.085, "doc": null, "page": null}
      ]},
     {"hyp_id": "C3", "card": "chinacoal", "title": "煤化工第二曲线",
-     "gold_verdict": "被证实", "gold_text": "被证实",
+     "gold_verdict": "符合预期", "gold_text": "符合预期",
      "values": [
        {"role": "current", "metric": "po_sales", "field": "value", "expect": 115.7, "doc": "chinacoal_2026q3", "page": 11, "verify": "115.7"},
        {"role": "current", "metric": "po_sales", "field": "yoy", "expect": 0.176, "doc": "chinacoal_2026q3", "page": 11, "verify": "17.6"},
@@ -118,7 +118,7 @@
        {"role": "previous", "metric": "po_cost", "field": "yoy", "expect": -0.124, "doc": "chinacoal_2026h1", "page": 33, "verify": "-12.4"}
      ]},
     {"hyp_id": "C4", "card": "chinacoal", "title": "利润与分红基础",
-     "gold_verdict": "被证实", "gold_text": "被证实（附注：单季下滑来自所得税）", "gold_signal": true,
+     "gold_verdict": "符合预期", "gold_text": "符合预期（附注：单季下滑来自所得税）", "gold_signal": true,
      "values": [
        {"role": "current", "metric": "revenue", "field": "value", "expect": 1156.36, "doc": "chinacoal_2026q3", "page": 2, "verify": "115,635,877", "tol": 0.006},
        {"role": "current", "metric": "revenue", "field": "yoy", "expect": 0.046, "doc": "chinacoal_2026q3", "page": 2, "verify": "4.6"},
@@ -134,7 +134,7 @@
        {"role": "previous", "metric": "revenue", "field": "yoy", "expect": -0.018, "doc": "chinacoal_2026h1", "page": 1, "verify": "-1.8%"}
      ]},
     {"hyp_id": "C5", "card": "chinacoal", "title": "分红比例维持",
-     "gold_verdict": "无法判断", "gold_gap": "数据没提到", "gold_text": "无法判断（数据没提到）",
+     "gold_verdict": "暂无法验证", "gold_gap": "数据没提到", "gold_text": "暂无法验证（数据没提到）",
      "values": [
        {"role": "current", "metric": "div_payout", "field": "value", "expect": null, "note": "三季报未宣派股息"},
        {"role": "previous", "metric": "div_payout", "field": "value", "expect": 0.30, "doc": "chinacoal_2026h1", "page": 48, "verify": "8,149,301,000元的30%"}

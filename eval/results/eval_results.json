@@ -22,10 +22,10 @@
     {
       "hyp_id": "M1",
       "title": "海外接棒",
-      "gold_verdict": "无法判断",
-      "gold_text": "无法判断（数据没提到）",
-      "adjudicated_verdict": "无法判断",
-      "app_verdict": "无法判断",
+      "gold_verdict": "暂无法验证",
+      "gold_text": "暂无法验证（数据没提到）",
+      "adjudicated_verdict": "暂无法验证",
+      "app_verdict": "暂无法验证",
       "app_reason": "数据没提到：海外收入同比增速高于中国内地；海外收入占比不低于上年同期",
       "app_signals": [],
       "gold_signal": false,
@@ -121,10 +121,10 @@
     {
       "hyp_id": "M2",
       "title": "ToB 增长接力",
-      "gold_verdict": "被证实",
-      "gold_text": "被证实",
-      "adjudicated_verdict": "被证实",
-      "app_verdict": "被证实",
+      "gold_verdict": "符合预期",
+      "gold_text": "符合预期",
+      "adjudicated_verdict": "符合预期",
+      "app_verdict": "符合预期",
       "app_reason": "所有条件均满足",
       "app_signals": [],
       "gold_signal": false,
@@ -298,10 +298,10 @@
     {
       "hyp_id": "M3",
       "title": "毛利率防守",
-      "gold_verdict": "无法判断",
-      "gold_text": "部分可判断：毛利率条件被证实；费用率条件无法判断（数据没提到）",
-      "adjudicated_verdict": "被证实",
-      "app_verdict": "被证实",
+      "gold_verdict": "暂无法验证",
+      "gold_text": "部分可判断：毛利率条件符合预期；费用率条件暂无法验证（数据没提到）",
+      "adjudicated_verdict": "符合预期",
+      "app_verdict": "符合预期",
       "app_reason": "所有条件均满足",
       "app_signals": [],
       "gold_signal": false,
@@ -438,10 +438,10 @@
     {
       "hyp_id": "M4",
       "title": "主业盈利质量",
-      "gold_verdict": "被证实",
-      "gold_text": "累计口径被证实；单季口径被削弱（提示）",
-      "adjudicated_verdict": "被证实",
-      "app_verdict": "被证实",
+      "gold_verdict": "符合预期",
+      "gold_text": "累计口径符合预期；单季口径不及预期（提示）",
+      "adjudicated_verdict": "符合预期",
+      "app_verdict": "符合预期",
       "app_reason": "所有条件均满足",
       "app_signals": [
         "单季扣非归母净利润仍同比下降，且与单季归母净利润方向背离"
@@ -591,10 +591,10 @@
     {
       "hyp_id": "M5",
       "title": "现金含量",
-      "gold_verdict": "被削弱",
-      "gold_text": "被削弱（数据不支持）",
-      "adjudicated_verdict": "被削弱",
-      "app_verdict": "被削弱",
+      "gold_verdict": "不及预期",
+      "gold_text": "不及预期（数据不支持）",
+      "adjudicated_verdict": "不及预期",
+      "app_verdict": "不及预期",
       "app_reason": "数据不支持：经营现金流同比降幅不超过 10%；经营现金流 ÷ 归母净利润 ≥ 1.0",
       "app_signals": [],
       "gold_signal": false,
@@ -690,10 +690,10 @@
     {
       "hyp_id": "C1",
       "title": "价格覆盖成本",
-      "gold_verdict": "被证实",
-      "gold_text": "被证实",
-      "adjudicated_verdict": "被证实",
-      "app_verdict": "被证实",
+      "gold_verdict": "符合预期",
+      "gold_text": "符合预期",
+      "adjudicated_verdict": "符合预期",
+      "app_verdict": "符合预期",
       "app_reason": "所有条件均满足",
       "app_signals": [],
       "gold_signal": false,
@@ -893,10 +893,10 @@
     {
       "hyp_id": "C2",
       "title": "产量计划可达",
-      "gold_verdict": "被削弱",
-      "gold_text": "被削弱（数据不支持，且管理层表态负面）",
-      "adjudicated_verdict": "被削弱",
-      "app_verdict": "被削弱",
+      "gold_verdict": "不及预期",
+      "gold_text": "不及预期（数据不支持，且管理层表态负面）",
+      "adjudicated_verdict": "不及预期",
+      "app_verdict": "不及预期",
       "app_reason": "数据不支持：累计产量不低于全年计划 × 期间进度；管理层未表示完成全年产量目标有困难",
       "app_signals": [],
       "gold_signal": false,
@@ -1031,10 +1031,10 @@
     {
       "hyp_id": "C3",
       "title": "煤化工第二曲线",
-      "gold_verdict": "被证实",
-      "gold_text": "被证实",
-      "adjudicated_verdict": "被证实",
-      "app_verdict": "被证实",
+      "gold_verdict": "符合预期",
+      "gold_text": "符合预期",
+      "adjudicated_verdict": "符合预期",
+      "app_verdict": "符合预期",
       "app_reason": "所有条件均满足",
       "app_signals": [],
       "gold_signal": false,
@@ -1208,10 +1208,10 @@
     {
       "hyp_id": "C4",
       "title": "利润与分红基础",
-      "gold_verdict": "被证实",
-      "gold_text": "被证实（附注：单季下滑来自所得税）",
-      "adjudicated_verdict": "被证实",
-      "app_verdict": "被证实",
+      "gold_verdict": "符合预期",
+      "gold_text": "符合预期（附注：单季下滑来自所得税）",
+      "adjudicated_verdict": "符合预期",
+      "app_verdict": "符合预期",
       "app_reason": "所有条件均满足",
       "app_signals": [
         "单季归母净利润同比下降，但单季利润总额同比增长：差异来自利润总额以下项目（如所得税），非经营下滑"
@@ -1387,10 +1387,10 @@
     {
       "hyp_id": "C5",
       "title": "分红比例维持",
-      "gold_verdict": "无法判断",
-      "gold_text": "无法判断（数据没提到）",
-      "adjudicated_verdict": "无法判断",
-      "app_verdict": "无法判断",
+      "gold_verdict": "暂无法验证",
+      "gold_text": "暂无法验证（数据没提到）",
+      "adjudicated_verdict": "暂无法验证",
+      "app_verdict": "暂无法验证",
       "app_reason": "数据没提到：本期报告类型不涉及本条假设所需的披露",
       "app_signals": [],
       "gold_signal": false,
@@ -1439,7 +1439,7 @@
     "issues": [
       {
         "hyp_id": "M3",
-        "title": "人工示范结论改判：部分可判断：毛利率条件被证实；费用率条件无法判断（数据没提到） → 被证实",
+        "title": "人工示范结论改判：部分可判断：毛利率条件符合预期；费用率条件暂无法验证（数据没提到） → 符合预期",
         "detail": "三季报 PDF 第 12 页合并利润表披露了销售费用：2026 年 1-9 月 30,281,294 千元，上年同期 32,835,299 千元。按营业收入计算的销售费用率 8.24%，上年同期 9.04%，同比下降 0.80 个百分点，满足「费用率同比下降」。卡片 M3 自己规定统一用中国企业会计准则口径（A 股中报与三季报），三季报利润表正属此口径，因此人工示范的「费用率三季报未披露」是漏读。（核验：2/2 个数字在原文第 12 页找到）"
       },
       {
@@ -1495,49 +1495,49 @@
         "标准答案错误（人工示范漏读）": 1
       },
       "flips": [
-        "M1：无法判断 → 被削弱"
+        "M1：暂无法验证 → 不及预期"
       ],
       "timeline_flips": [
         {
           "point": "C2 2025H1",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "C2 2025FY",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "C5 2025H1",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "M1 2026Q3",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "M3 2025FY",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "M4 2025FY",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "M4 2026H1",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         }
       ]
@@ -1561,8 +1561,8 @@
       "timeline_flips": [
         {
           "point": "C5 2025H1",
-          "from": "无法判断",
-          "to": "被证实",
+          "from": "暂无法验证",
+          "to": "符合预期",
           "type": "口径混淆"
         }
       ]
@@ -1584,49 +1584,49 @@
         "标准答案错误（人工示范漏读）": 1
       },
       "flips": [
-        "M1：无法判断 → 被削弱"
+        "M1：暂无法验证 → 不及预期"
       ],
       "timeline_flips": [
         {
           "point": "C2 2025H1",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "C2 2025FY",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "C5 2025H1",
-          "from": "无法判断",
-          "to": "被证实",
+          "from": "暂无法验证",
+          "to": "符合预期",
           "type": "口径混淆"
         },
         {
           "point": "M1 2026Q3",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "M3 2025FY",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "口径混淆"
         },
         {
           "point": "M4 2025FY",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         },
         {
           "point": "M4 2026H1",
-          "from": "无法判断",
-          "to": "被削弱",
+          "from": "暂无法验证",
+          "to": "不及预期",
           "type": "把「没提到」误判为「不支持」"
         }
       ]
@@ -1645,7 +1645,7 @@
       },
       "naive": {
         "status": "pass",
-        "explain": "✓ 自产商品煤单位销售成本 298.66 元/吨 ≤ 2026H1·自产商品煤单位销售成本 343.22 元/吨"
+        "explain": "达到：自产商品煤单位销售成本 298.66 元/吨 ≤ 2026H1·自产商品煤单位销售成本 343.22 元/吨"
       },
       "blocked": true,
       "naive_concluded": true
@@ -1662,7 +1662,7 @@
       },
       "naive": {
         "status": "pass",
-        "explain": "✓ 煤炭业务毛利率 26.45% ≥ 2026H1·煤炭业务毛利率 19.80%"
+        "explain": "达到：煤炭业务毛利率 26.45% ≥ 2026H1·煤炭业务毛利率 19.80%"
       },
       "blocked": true,
       "naive_concluded": true
@@ -1679,7 +1679,7 @@
       },
       "naive": {
         "status": "pass",
-        "explain": "✓ 归母净利润 127.49 亿元 ≥ 2026H1·归母净利润 81.92 亿元"
+        "explain": "达到：归母净利润 127.49 亿元 ≥ 2026H1·归母净利润 81.92 亿元"
       },
       "blocked": true,
       "naive_concluded": true
@@ -1696,7 +1696,7 @@
       },
       "naive": {
         "status": "pass",
-        "explain": "✓ 经营活动现金流量净额 401.87 亿元 ≥ 2026H1·经营活动现金流量净额 375.52 亿元"
+        "explain": "达到：经营活动现金流量净额 401.87 亿元 ≥ 2026H1·经营活动现金流量净额 375.52 亿元"
       },
       "blocked": true,
       "naive_concluded": true
@@ -1715,7 +1715,7 @@
       },
       "naive": {
         "status": "pass",
-        "explain": "✓ 毛利率 25.46% ≥ 2026H1·毛利率 25.00%"
+        "explain": "达到：毛利率 25.46% ≥ 2026H1·毛利率 25.00%"
       },
       "blocked": true,
       "naive_concluded": true
@@ -1729,7 +1729,7 @@
   "limitations": [
     "样本只有 2 家公司、10 条假设，一致率的统计意义有限。",
     "逻辑卡是事后根据公开信息模拟的，存在后视偏差；核对规则与提取器也是看过这些公告后写的，存在信息泄漏。",
-    "提取器按公告模板写成（A+H 季报、H 股中期/年度业绩、A 股半年报、中煤生产经营表等），换模板的公司大多指标会留空并判为「无法判断」，不会编数字，但覆盖率会显著下降。",
+    "提取器按公告模板写成（A+H 季报、H 股中期/年度业绩、A 股半年报、中煤生产经营表等），换模板的公司大多指标会留空并判为「暂无法验证」，不会编数字，但覆盖率会显著下降。",
     "文字反证靠关键词召回，存在误报（例如主题词碰巧出现）和漏报（用词不同），界面已标为「需人工判读」。",
     "中煤管理层表态来自财联社报道（二手来源），不是公司发布的业绩会纪要。",
     "人工示范本身有一处漏读（美的 M3 费用率），说明标准答案也需要按原文复核；本评测同时报告对照原稿和对照复核后答案两个一致率。"
