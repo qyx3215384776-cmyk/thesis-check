@@ -403,8 +403,12 @@ code.expr { font-family: "DejaVu Sans Mono", "Consolas", monospace; font-size: 1
 .mdt td { padding: 7px 8px; border-bottom: 1px solid var(--rule-2); vertical-align: top; min-width: 5.5em; overflow-wrap: break-word; }
 .mdt td.c0 { min-width: 10em; font-weight: 500; overflow-wrap: normal; }
 .ops .mdt td:not(.c0) { font-variant-numeric: tabular-nums; }
-.hs-check { table-layout: auto; min-width: 760px; }
-.hs-check td.c0 { min-width: 9em; }
+.hs-check { table-layout: auto; min-width: 980px; }
+.hs-check th, .hs-check td { word-break: keep-all; }
+.hs-check td.c0, .hs-check th:first-child { min-width: 11em; }
+.hs-check th:nth-child(2), .hs-check td:nth-child(2) { min-width: 7.5em; }
+.hs-check th:nth-child(3), .hs-check td:nth-child(3) { min-width: 26em; }
+.hs-check th:last-child, .hs-check td:last-child { min-width: 14em; }
 .ops .mdt { min-width: 680px; }
 .hs-check tr.side td { background: #fafbfc; color: var(--ink-2); }
 .hs-check .vcell { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
