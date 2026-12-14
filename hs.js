@@ -264,11 +264,9 @@ async function renderMemo(code) {
   // 3 核对表
   const rows = m.check_rows.map((r) => {
     const x = m.cross_refs[r.id];
-    const extra = r.verdict && r.verdict_cell !== r.verdict ? `<div class="vcell">${hsInline(r.verdict_cell, "")}</div>` : "";
-    const gap = r.gap_kind && !extra ? `<div class="gapkind">${esc(r.gap_kind)}</div>` : "";
     return `<tr class="${r.hard ? "" : "side"}">
       <td class="c0">${r.hard ? `<span class="hid">${esc(r.id)}</span> ${hsInline(r.name, "")}` : `${hsInline(r.hyp_cell, "")}<div><span class="tag std">旁注，不计入五条</span></div>`}</td>
-      <td>${r.verdict ? vTag(r.verdict) : ""}${gap}${extra}${r.hard && r.verdict_source !== "核对表结论单元格" ? `<div class="vsrc" title="${esc(r.verdict_source)}">与统计说明一致，这条是${esc(r.verdict)}</div>` : ""}</td>
+      <td>${r.verdict ? vTag(r.verdict) : ""}</td>
       <td>${hsInline(r.cond_md, "本期 " + r.cond_md, (r.name || "").replace(/[\d.%％+\-−≥≤<>]/g, " "))}${x ? `<div class="xref"><b>工作台核对卡的不同结论</b>：${esc(x.text)} <a href="#/${x.card}/check">打开美的核对卡</a></div>` : ""}</td>
       <td>${hsInline(r.prev_md, "上期 " + r.prev_md, (r.name || "").replace(/[\d.%％+\-−≥≤<>]/g, " "))}</td></tr>`;
   }).join("");
