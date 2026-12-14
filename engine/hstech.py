@@ -169,7 +169,7 @@ def _parse_valuation(md):
         head = re.sub(r"[*\s-]", "", text)[:24]
         if ("收盘价" in head[:12]) or VAL_MAIN_START.search(text) or re.search(r"市盈率|市销率", text) or \
                 re.search(r"历史估值分位|历史分位|同业", head) or \
-                re.search(r"加权平均近似|非期末已发行|未单独给出|缺失|缺少", text) or \
+                re.search(r"加权平均近似|非期末已发行|未单独给出|缺失|缺少|未单列", text) or \
                 re.match(r"(说明|注意|敏感性|口径|股本口径|市值近似方法说明|估值口径)", head):
             main.append(it)
         else:
@@ -457,8 +457,10 @@ def iter_cites(memo):
     """备忘录里可点击的引用。核对表两列的上下文与界面一致。"""
     out = []
     for r in memo.get("check_rows") or []:
-        out.extend(_cites_in(r.get("cond_md") or "", "本期 " + (r.get("cond_md") or "")))
-        out.extend(_cites_in(r.get("prev_md") or "", "上期 " + (r.get("prev_md") or "")))
+        # 行名里的指标（毛利率、收入）用来对页面上的格子，不把行名里的门槛数字再拿去搜索
+        row_label = re.sub(r"[\d.%％+\-−≥≤<>]", " ", r.get("name") or "")
+        out.extend(_cites_in(r.get("cond_md") or "", "本期 " + (r.get("cond_md") or ""), row_label))
+        out.extend(_cites_in(r.get("prev_md") or "", "上期 " + (r.get("prev_md") or ""), row_label))
     out.extend(_walk_md_cites(memo.get("check_other_md") or "", "本期"))
     ctx_of = {"conclusion": "结论", "thesis": "投资逻辑", "ops": "本期", "catalysts": "本期", "next": "本期"}
     for sec in memo.get("sections") or []:
@@ -727,15 +729,23 @@ def _percent_hits(text, target, labels):
                 best = (start, j + 1, s + "%")
         if best:
             hits.append(best)
-    # 百分比列有时不写 %，例如毛利 15,216 后面直接是 48.2
+    # 百分比列有时不写 %，例如毛利 15,216 后面直接是 48.2。全页只有这一处才标，避免从 148.2 里抠出 48.2。
     if not hits and abs(target) >= 1 and abs(abs(target) - round(abs(target))) > 0.05:
         literal = f"{abs(target):.2f}".rstrip("0").rstrip(".")
-        if "." in literal:
-            for m in re.finditer(re.escape(literal), text):
-                glued = (m.start() > 0 and text[m.start() - 1].isdigit()) or (m.end() < len(text) and text[m.end()].isdigit())
-                if glued and not _near_label(text, m.start(), labels):
-                    continue
-                hits.append((m.start(), m.end(), literal))
+        if "." in literal and len(literal) >= 4:
+            cands = []
+            for m in re.finditer(r"(?<!\d)" + re.escape(literal) + r"(?!\d)", text):
+                cands.append((m.start(), m.end(), literal))
+            if not cands:
+                # 15,21648.219,434：48.2 和下一个千分位粘在一起
+                for m in re.finditer(r"(?<=\d,\d{3})" + re.escape(literal) + r"(?=\d{1,3},|\D|$)", text):
+                    cands.append((m.start(), m.end(), literal))
+            if len(cands) == 1:
+                hits.append(cands[0])
+            elif labels:
+                near = [c for c in cands if _near_label(text, c[0], labels)]
+                if 1 <= len(near) <= 2:
+                    hits.extend(near)
     if not hits:
         return []
     # 多个位置时只留指标名旁边的；仍然多处就放弃
@@ -784,6 +794,15 @@ def _amount_hits(text, value, unit, scale, labels, raw=""):
     if unit in ("百万元", "百万美元", "百万港元") and value >= 100:
         forms.append(str(int(round(value))) if abs(value - round(value)) < 0.51 else "")
     hits_dec = []
+    # 「13 亿港元」在叙述里就写成 13亿，不必先换成百万元
+    if unit in ("亿元", "亿港元", "亿美元") and 1 <= value < 1000:
+        token = (raw or shown).replace(",", "").lstrip("+")
+        if token and not token.startswith("0"):
+            yi_hits = list(re.finditer(r"(?<!\d)" + re.escape(token) + r"\s*亿", text))
+            if len(yi_hits) == 1 or (labels and 1 <= len([m for m in yi_hits if _near_label(text, m.start(), labels)]) <= 2):
+                chosen = yi_hits if len(yi_hits) == 1 else [m for m in yi_hits if _near_label(text, m.start(), labels)]
+                for m in chosen[:2]:
+                    hits_dec.append((m.start(), m.end(), token))
     # 公告若已按百万书写小数，直接找原文里的 116.57，不再换算
     if "." in shown and len(shown) >= 4:
         for m in re.finditer(r"(?<!\d)" + re.escape(shown) + r"(?!\d)", text):

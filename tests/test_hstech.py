@@ -77,13 +77,19 @@ def test_valuation_keeps_caliber_notes_visible():
 
 
 def test_check_sentences_are_not_rule_templates():
-    banned = ("达到事前假设", "未达到事前假设", "事前门槛为")
+    banned = ("达到事前假设", "未达到事前假设", "事前门槛为", "符合事前要求", "未符合事前要求", "达到事前", "计算底稿", "本次不单列")
     for code, m in hstech.load_memos().items():
         text = open(m["path"], encoding="utf-8").read()
         for phrase in banned:
             assert phrase not in text, (code, phrase)
-    assert "仍为正增长" in hstech.load_memos()["0700"]["check_rows"][1]["cond_md"]
-    assert "+11.00%" in hstech.load_memos()["0700"]["check_rows"][1]["cond_md"]
+    tencent = hstech.load_memos()["0700"]
+    assert "事先设定不低于 8.00%" in tencent["check_rows"][0]["cond_md"]
+    assert "+8.00%" in tencent["check_rows"][0]["cond_md"]
+    assert "仍为正增长" in tencent["check_rows"][1]["cond_md"]
+    assert "+11.00%" in tencent["check_rows"][1]["cond_md"]
+    assert "未计算" not in tencent["valuation"]["main_md"]
+    assert "347.200" in tencent["valuation"]["main_md"]
+    assert "补齐估值" not in open(tencent["path"], encoding="utf-8").read()
 
 
 def test_export_is_byte_identical():
@@ -137,6 +143,11 @@ def test_page_numbers_highlight_only_when_the_same_figure_is_there():
     spans, found = hstech._locate_figures(glued, "海外分部收入 12.65 亿元")
     assert "1265" in found
     spans, found = hstech._locate_figures("人民币百万元303,271,265", "海外分部收入 12.65 亿元")
+    assert spans == []
+    # 毛利率和下一格粘在一起，且不写百分号：15,216 后面的 48.2
+    spans, found = hstech._locate_figures("人民币百万元毛利15,21648.219,434", "毛利率 48.2%")
+    assert "48.2" in found
+    spans, found = hstech._locate_figures("人民币百万元148.2", "毛利率 48.2%")
     assert spans == []
     # 千元列示、备忘录按亿元两位小数，页面用词是资产净值而不是净资产，数字本身对得上
     nav = "人民币千元资产净值35,025,89234,441,950"
