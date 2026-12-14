@@ -50,13 +50,21 @@ function hsInline(text, ctx, rowBefore) {
 }
 function citBtn(shown, inner, ctx, bracket, around) {
   const plain = inner.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-  const pm = plain.match(/第\s?(\d+)(?:\s?[–\-、,，]\s?(\d+))?\s?页/);
+  const pm = plain.match(/第\s?(\d+)((?:\s?[–\-、,，]\s?\d+)*)\s?页/);
+  let page = null, page2 = null;
+  if (pm) {
+    page = +pm[1];
+    const tail = pm[2] || "";
+    const nums = [...tail.matchAll(/\d+/g)].map((x) => +x[0]);
+    // 第 A–B 页 → page2=B；第 A、B、C 页或 第 A–B、C 页 → 只打开首页 A
+    if (nums.length === 1 && /[–\-]/.test(tail)) page2 = nums[0];
+  }
   let snippet = null;
   if (bracket) {
     const i = plain.search(/[：:]/);
     if (i >= 0) snippet = plain.slice(i + 1).replace(/^\s*「|」\s*$/g, "").trim();
   }
-  const k = HS.cits.push({ raw: plain, page: pm ? +pm[1] : null, page2: pm && pm[2] ? +pm[2] : null, snippet, ctx, around: around || "" }) - 1;
+  const k = HS.cits.push({ raw: plain, page, page2, snippet, ctx, around: around || "" }) - 1;
   return `<button class="cit" data-hscit="${k}" title="${pm ? "打开出处" : "查看出处说明"}">${shown}</button>`;
 }
 function hsMd(md, ctx) {

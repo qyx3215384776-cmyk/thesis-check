@@ -402,21 +402,23 @@ def _cites_in(text, ctx, before=""):
     spans = []
     for m in _CITE_BRACKET.finditer(text):
         inner = m.group(1)
-        pm = re.search(r"第\s?(\d+)", inner)
+        pm = re.search(r"第\s?(\d+)((?:\s?[–\-、,，]\s?\d+)*)\s?页", inner)
+        page = int(pm.group(1)) if pm else None
         snippet = None
         colon = re.search(r"[：:]", inner)
         if colon:
             snippet = inner[colon.end():].strip().strip("「」\" ")
             if not snippet:
                 snippet = None
-        spans.append({"raw": inner, "page": int(pm.group(1)) if pm else None, "snippet": snippet,
+        spans.append({"raw": inner, "page": page, "snippet": snippet,
                       "ctx": ctx, "around": citation_around((before + " " + text[:m.start()]).strip()),
                       "start": m.start(), "end": m.end()})
     for m in _CITE_BARE.finditer(text):
         if any(s["start"] <= m.start() < s["end"] for s in spans):
             continue
-        pm = re.search(r"第\s?(\d+)", m.group(1))
-        spans.append({"raw": m.group(1), "page": int(pm.group(1)) if pm else None, "snippet": None,
+        pm = re.search(r"第\s?(\d+)((?:\s?[–\-、,，]\s?\d+)*)\s?页", m.group(1))
+        page = int(pm.group(1)) if pm else None
+        spans.append({"raw": m.group(1), "page": page, "snippet": None,
                       "ctx": ctx, "around": citation_around((before + " " + text[:m.start()]).strip()),
                       "start": m.start(), "end": m.end()})
     return spans

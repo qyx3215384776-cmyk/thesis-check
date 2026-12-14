@@ -1058,10 +1058,10 @@
       "bytes": 158152
     }
   ],
-  "images": 230,
-  "highlight_hit": 81,
-  "highlight_miss": 19,
-  "skipped_registry_cites": 17,
+  "images": 339,
+  "highlight_hit": 89,
+  "highlight_miss": 21,
+  "skipped_registry_cites": 21,
   "failed_cites": 0,
-  "no_page_cites": 4
+  "no_page_cites": 0
 }
