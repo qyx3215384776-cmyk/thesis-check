@@ -170,7 +170,9 @@ def main():
                 continue
             q = cit.get("snippet") or ""
             around = cit.get("around") or ""
-            get(f"/api/hstech/locate?doc_id={vs['local_doc_id']}&page={cit.get('page') or 0}&q={q}&around={around}")
+            page_list = cit.get("pages") or ([cit["page"]] if cit.get("page") else [0])
+            for pg in page_list:
+                get(f"/api/hstech/locate?doc_id={vs['local_doc_id']}&page={pg or 0}&q={q}&around={around}")
     for k in list(api):
         if k.startswith("/api/hstech/locate"):
             d = get(k)

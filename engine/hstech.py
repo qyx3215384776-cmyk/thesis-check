@@ -193,8 +193,9 @@ def _parse_sources(md):
 
 
 PERIOD_PATTERNS = {
+    "q2": r"第二季度|第二季|Second Quarter|Q2(?!\d)|2Q|2026-06-30季度",
     "q3": r"九月三十日|9\s*月\s*30\s*日|9月30日|第三季度|三季度|Third Quarter|九個月|九个月|Q3|3Q|2026-09-30",
-    "h1": r"六月三十日|6\s*月\s*30\s*日|6月30日|中期|半年度|半年|Interim|六個月|六个月|H1|2026-06-30",
+    "h1": r"六月三十日|6\s*月\s*30\s*日|6月30日|六月底|中期|半年度|半年|Interim|六個月|六个月|H1|2026-06-30",
     "fy": r"十二月三十一日|12\s*月\s*31\s*日|12月31日|年度|全年|Annual|年報|年报|3\s*月\s*31\s*日|三月三十一日",
 }
 
@@ -208,19 +209,36 @@ def _period_kind(text):
 
 
 def _tag_sources(sources, cur_kind):
-    prev_kind = {"q3": "h1", "h1": "fy"}[cur_kind]
     filings = [s for s in sources if s["url"] and not s["market_data"]]
     for s in sources:
         s["role"] = None
-    def pick(kind, avoid=None):
+    pres = r"Presentation|演示|簡報|简报"
+    def pick(kind, avoid=None, allow_presentation=True):
         cands = [s for s in filings if re.search(PERIOD_PATTERNS[kind], s["title"]) and s is not avoid
                  and not re.search(r"月报表|翌日披露|股本变动|證券變動|每月证券", s["title"])]
-        cands.sort(key=lambda s: (s["english"], 0 if re.search(r"業績|业绩|報告|报告", s["title"]) else 1))
+        # 演示材料（Presentation、演示）降权：有业绩公告／报告时不选演示材料
+        if not allow_presentation:
+            cands = [s for s in cands if not re.search(pres, s["title"], re.I)]
+        # 业绩公告优先于纯财务报表／附注册
+        primary = [s for s in cands if re.search(r"業績|业绩|业绩公告|業績公告", s["title"]) and not re.search(r"財務報表|财务报表|附注|附註", s["title"])]
+        if primary:
+            cands = primary
+        # 业绩公告优先；演示材料排在最后；英文版排在中文版之后
+        cands.sort(key=lambda s: (1 if re.search(pres, s["title"], re.I) else 0,
+                                  0 if re.search(r"業績公告|业绩公告|業績公佈|业绩公布|業績公布|财务业绩公告|財務業績公告", s["title"]) else 1,
+                                  s["english"],
+                                  0 if re.search(r"業績|业绩|報告|报告", s["title"]) else 1))
         return cands[0] if cands else None
     cur = pick(cur_kind) or (filings[0] if filings else None)
     if cur:
         cur["role"] = "current"
-    prev = pick(prev_kind, avoid=cur)
+    # 三季报公司的「上期」优先上一季（Q2），否则退回中期／半年
+    if cur_kind == "q3":
+        # 先在非演示材料里找上一季／中期业绩公告，都没有时才退回演示材料
+        prev = (pick("q2", avoid=cur, allow_presentation=False) or pick("h1", avoid=cur, allow_presentation=False)
+                or pick("q2", avoid=cur) or pick("h1", avoid=cur))
+    else:
+        prev = pick("fy", avoid=cur)
     if prev:
         prev["role"] = "previous"
     annual = pick("fy", avoid=cur)
@@ -395,6 +413,29 @@ _CITE_BARE = re.compile(
 )
 
 
+
+def parse_cite_pages(raw):
+    """解析「第 2–3 页」「第 1、6 页」为页码列表（含闭区间展开）。"""
+    pm = re.search(r"第\s?(\d+(?:\s?[–\-、,，]\s?\d+)*)\s?页", raw or "")
+    if not pm:
+        return []
+    pages = []
+    for part in re.split(r"[、,，]", pm.group(1)):
+        m = re.match(r"\s*(\d+)\s*[–\-]\s*(\d+)\s*$", part)
+        if m:
+            a, b = int(m.group(1)), int(m.group(2))
+            lo, hi = min(a, b), max(a, b)
+            pages.extend(range(lo, hi + 1))
+        else:
+            n = re.search(r"\d+", part)
+            if n:
+                pages.append(int(n.group(0)))
+    out = []
+    for x in pages:
+        if x not in out:
+            out.append(x)
+    return out
+
 def _cites_in(text, ctx, before=""):
     """与前端 hs.js 同一套括号／裸页码识别。before 是同一行里排在这格前面的文字。"""
     if not text:
@@ -402,23 +443,23 @@ def _cites_in(text, ctx, before=""):
     spans = []
     for m in _CITE_BRACKET.finditer(text):
         inner = m.group(1)
-        pm = re.search(r"第\s?(\d+)((?:\s?[–\-、,，]\s?\d+)*)\s?页", inner)
-        page = int(pm.group(1)) if pm else None
+        pages = parse_cite_pages(inner)
+        page = pages[0] if pages else None
         snippet = None
         colon = re.search(r"[：:]", inner)
         if colon:
             snippet = inner[colon.end():].strip().strip("「」\" ")
             if not snippet:
                 snippet = None
-        spans.append({"raw": inner, "page": page, "snippet": snippet,
+        spans.append({"raw": inner, "page": page, "pages": pages, "snippet": snippet,
                       "ctx": ctx, "around": citation_around((before + " " + text[:m.start()]).strip()),
                       "start": m.start(), "end": m.end()})
     for m in _CITE_BARE.finditer(text):
         if any(s["start"] <= m.start() < s["end"] for s in spans):
             continue
-        pm = re.search(r"第\s?(\d+)((?:\s?[–\-、,，]\s?\d+)*)\s?页", m.group(1))
-        page = int(pm.group(1)) if pm else None
-        spans.append({"raw": m.group(1), "page": page, "snippet": None,
+        pages = parse_cite_pages(m.group(1))
+        page = pages[0] if pages else None
+        spans.append({"raw": m.group(1), "page": page, "pages": pages, "snippet": None,
                       "ctx": ctx, "around": citation_around((before + " " + text[:m.start()]).strip()),
                       "start": m.start(), "end": m.end()})
     return spans
@@ -492,11 +533,18 @@ def resolve_cite(memo, raw, ctx=""):
         (r"经营更新|經營更新", r"经营更新|經營更新", "引用文字点名了这份文件"),
         (r"月报表|月報表|證券變動|股本变动|股本變動", r"月报表|月報表|證券變動|股本", "引用文字点名了这份文件"),
         (r"翌日披露", r"翌日披露", "引用文字点名了这份文件"),
+        (r"中期財務報表|中期财务报表", r"中期財務報表|中期财务报表", "引用文字点名了这份文件"),
         (r"中期報告|中期报告", r"中期報告|中期报告", "引用文字点名了这份文件"),
         (r"演示|Presentation", r"Presentation|演示", "引用文字点名了这份文件"),
     ):
         if re.search(pat, raw):
             hit = next((x for x in sources if re.search(title_pat, x.get("title") or "")), None)
+            # 同一家同时有「月报表」和「股本变动」时，按引用点名的那一种选文件
+            if title_pat == r"月报表|月報表|證券變動|股本":
+                if re.search(r"月报表|月報表", raw):
+                    hit = next((x for x in sources if re.search(r"月报表|月報表", x.get("title") or "")), hit)
+                elif re.search(r"股本变动|股本變動", raw):
+                    hit = next((x for x in sources if re.search(r"股本变动|股本變動", x.get("title") or "")), hit)
             if hit:
                 src, reason = hit, why
                 break
@@ -805,6 +853,23 @@ def _amount_hits(text, value, unit, scale, labels, raw=""):
     if "." in shown and len(shown) >= 4:
         for m in re.finditer(r"(?<!\d)" + re.escape(shown) + r"(?!\d)", text):
             hits_dec.append((m.start(), m.end(), shown))
+    # 备忘录多写一位小数（4,353.92）而公告只印到一位（4,353.9）时，尝试一位小数形式
+    if decimals >= 2 and unit in ("百万元", "百万美元", "百万港元", "千元", "万元"):
+        one = f"{value:.1f}"
+        if one != shown and "." in one:
+            forms_one = [one]
+            # 页面常带千分位：4,353.9
+            if abs(value) >= 1000:
+                intpart, frac = one.split(".")
+                grouped = ",".join([intpart[max(0, i-3):i] for i in range(len(intpart), 0, -3)][::-1])
+                forms_one.append(f"{grouped}.{frac}")
+            cands = []
+            for form in forms_one:
+                cands.extend(re.finditer(r"(?<!\d)" + re.escape(form) + r"(?!\d)", text))
+            if len(cands) == 1 or (labels and 1 <= len([m for m in cands if _near_label(text, m.start(), labels)]) <= 2):
+                chosen = cands if len(cands) == 1 else [m for m in cands if _near_label(text, m.start(), labels)]
+                for m in chosen[:2]:
+                    hits_dec.append((m.start(), m.end(), text[m.start():m.end()]))
     # 页面上按原文写出的数字（含千分位会被 _find_digits 吃掉逗号）
     raw_digits = re.sub(r"\D", "", shown if "." in shown and value < 1000 else (str(int(round(value))) if abs(value - round(value)) < 0.051 else shown.replace(".", "")))
     if value >= 1000 and abs(value - round(value)) < 0.051:
