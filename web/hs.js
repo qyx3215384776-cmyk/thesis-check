@@ -25,7 +25,7 @@ function hsInline(text, ctx, rowBefore) {
     if (!/PDF|页|頁/.test(m[1])) continue;
     marks.push({ start: m.index, end: m.index + m[0].length, inner: m[1], bracket: true });
   }
-  const reP = /((?:本期|上期|中期|年度|年报|经营更新|公告)?\s?PDF(?:\s?(?:摘要|分部表|毛利节))?\s?第\s?\d+(?:\s?[–\-、,，]\s?\d+)*\s?页)/g;
+  const reP = /((?:本期|上期|中期|年度|年报|经营更新|公告|九个月|第二季度|第三季度|六月底)?\s?PDF(?:\s?(?:摘要|分部表|毛利节))?\s?(?:约)?第\s?\d+(?:\s?[–\-、,，]\s?\d+)*\s?页)/g;
   while ((m = reP.exec(raw))) {
     if (marks.some((x) => m.index >= x.start && m.index < x.end)) continue;
     marks.push({ start: m.index, end: m.index + m[0].length, inner: m[1], bracket: false });
@@ -48,24 +48,34 @@ function hsInline(text, ctx, rowBefore) {
   s = s.replace(/&lt;br&gt;/g, "<br>");
   return s;
 }
+function parseCitePages(plain) {
+  const pm = plain.match(/第\s?(\d+(?:\s?[–\-、,，]\s?\d+)*)\s?页/);
+  if (!pm) return { page: null, page2: null, pages: [] };
+  const pages = [];
+  for (const part of pm[1].split(/[、,，]/)) {
+    const range = part.match(/(\d+)\s*[–\-]\s*(\d+)/);
+    if (range) {
+      const a = +range[1], b = +range[2];
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      for (let i = lo; i <= hi; i++) pages.push(i);
+    } else {
+      const n = part.match(/\d+/);
+      if (n) pages.push(+n[0]);
+    }
+  }
+  const uniq = [...new Set(pages)];
+  return { page: uniq[0] || null, page2: uniq.length > 1 ? uniq[uniq.length - 1] : null, pages: uniq };
+}
 function citBtn(shown, inner, ctx, bracket, around) {
   const plain = inner.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-  const pm = plain.match(/第\s?(\d+)((?:\s?[–\-、,，]\s?\d+)*)\s?页/);
-  let page = null, page2 = null;
-  if (pm) {
-    page = +pm[1];
-    const tail = pm[2] || "";
-    const nums = [...tail.matchAll(/\d+/g)].map((x) => +x[0]);
-    // 第 A–B 页 → page2=B；第 A、B、C 页或 第 A–B、C 页 → 只打开首页 A
-    if (nums.length === 1 && /[–\-]/.test(tail)) page2 = nums[0];
-  }
+  const parsed = parseCitePages(plain);
   let snippet = null;
   if (bracket) {
     const i = plain.search(/[：:]/);
     if (i >= 0) snippet = plain.slice(i + 1).replace(/^\s*「|」\s*$/g, "").trim();
   }
-  const k = HS.cits.push({ raw: plain, page, page2, snippet, ctx, around: around || "" }) - 1;
-  return `<button class="cit" data-hscit="${k}" title="${pm ? "打开出处" : "查看出处说明"}">${shown}</button>`;
+  const k = HS.cits.push({ raw: plain, page: parsed.page, page2: parsed.page2, pages: parsed.pages, snippet, ctx, around: around || "" }) - 1;
+  return '<button class="cit" data-hscit="' + k + '" title="' + (parsed.page ? '打开出处' : '查看出处说明') + '">' + shown + '</button>';
 }
 function hsMd(md, ctx) {
   const lines = (md || "").split("\n");
@@ -311,9 +321,17 @@ function hsResolve(m, cit) {
   const s = m.sources, by = (role) => s.find((x) => x.role === role);
   const t = cit.raw + " " + (cit.ctx || "").slice(0, 200);
   let src = null, reason = "";
-  const kw = [[/经营更新|經營更新/, /经营更新|經營更新/], [/月报表|月報表|證券變動|股本变动|股本變動/, /月报表|月報表|證券變動|股本/], [/翌日披露/, /翌日披露/],
-    [/中期報告|中期报告/, /中期報告|中期报告/], [/演示|Presentation/, /Presentation|演示/]];
-  for (const [a, b] of kw) if (a.test(cit.raw)) { src = s.find((x) => b.test(x.title)); if (src) { reason = "引用文字点名了这份文件"; break; } }
+  const kw = [[/经营更新|最新经营情况|經營更新/, /最新经营情况|经营更新|經營更新/], [/第二季度|第二季|Q2/, /第二季度|第二季/], [/第三季度|第三季|Q3/, /第三季度|第三季/], [/六月底/, /六月底|六月/], [/九个月|九個月/, /九个月|九個月/], [/月报表|月報表|證券變動|股本变动|股本變動/, /月报表|月報表|證券變動|股本/], [/翌日披露/, /翌日披露/],
+    [/中期財務報表|中期财务报表/, /中期財務報表|中期财务报表/], [/中期報告|中期报告/, /中期報告|中期报告/], [/演示|Presentation/, /Presentation|演示/]];
+  for (const [a, b] of kw) if (a.test(cit.raw)) {
+    src = s.find((x) => b.test(x.title));
+    // 同一家同时有「月报表」和「股本变动」时，按引用点名的那一种选文件
+    if (b.source === /月报表|月報表|證券變動|股本/.source) {
+      if (/月报表|月報表/.test(cit.raw)) src = s.find((x) => /月报表|月報表/.test(x.title)) || src;
+      else if (/股本变动|股本變動/.test(cit.raw)) src = s.find((x) => /股本变动|股本變動/.test(x.title)) || src;
+    }
+    if (src) { reason = "引用文字点名了这份文件"; break; }
+  }
   if (!src && /本期/.test(cit.raw)) { src = by("current"); reason = "引用写明「本期」"; }
   if (!src && /上期/.test(cit.raw)) { src = by("previous"); reason = "引用写明「上期」"; }
   if (!src && /中期/.test(cit.raw)) { src = m.period_kind === "h1" ? by("current") : by("previous"); reason = "引用写明「中期」"; }
@@ -329,80 +347,136 @@ function hsResolve(m, cit) {
   if (!src) { src = by("current") || s[0]; reason = "未写明文件，按本期公告推断"; }
   return { src, reason };
 }
-async function openHsCite(k) {
+async function openHsCite(k, preferPage) {
   const cit = HS.cits[k], m = HS.memo;
   if (!cit || !m) return;
   const { src, reason } = hsResolve(m, cit);
   $("#viewer").classList.add("open");
   const vhead = $("#vhead"), vscroll = $("#vscroll"), foot = $("#vfoot");
-  const pageTxt = cit.page ? `PDF 第 ${cit.page}${cit.page2 ? "–" + cit.page2 : ""} 页` : "备忘录未写页码";
-  const srcLine = src ? `${esc(src.title)}${src.url ? ` <a href="${esc(src.url)}" target="_blank" rel="noopener">打开公告原文</a>` : ""}` : "备忘录未列出可对应的文件";
-  vhead.innerHTML = `<div class="vt">${src ? esc(src.title) : "出处说明"}</div>
-    <div class="vs"><span>${pageTxt}</span>${src && src.secondary ? '<span class="tag sec">二手来源</span>' : ""}
-    <span class="vnav"><button class="btn small vclose" id="vclose">关闭</button></span></div>`;
+  const pageList = (cit.pages && cit.pages.length) ? cit.pages.slice() : (cit.page ? [cit.page] : []);
+  const pageTxt = pageList.length
+    ? (pageList.length === 1 ? ('PDF 第 ' + pageList[0] + ' 页')
+      : (pageList.length === 2 && pageList[1] === pageList[0] + 1
+          ? ('PDF 第 ' + pageList[0] + '–' + pageList[1] + ' 页')
+          : ('PDF 第 ' + pageList.join('、') + ' 页')))
+    : '备忘录未写页码';
+  const srcLine = src
+    ? (esc(src.title) + (src.url ? (' <a href="' + esc(src.url) + '" target="_blank" rel="noopener">打开公告原文</a>') : ''))
+    : '备忘录未列出可对应的文件';
+  const multiNav = pageList.length > 1
+    ? ('<button class="btn small" id="vprev" title="上一出处页">上一页</button>' +
+       '<button class="btn small" id="vnext" title="下一出处页">下一页</button>')
+    : '';
+  vhead.innerHTML = '<div class="vt">' + (src ? esc(src.title) : '出处说明') + '</div>' +
+    '<div class="vs"><span id="vpagelabel">' + pageTxt + '</span>' + (src && src.secondary ? '<span class="tag sec">二手来源</span>' : '') +
+    '<span class="vnav">' + multiNav + '<button class="btn small vclose" id="vclose">关闭</button></span></div>';
   $("#vclose").onclick = () => $("#viewer").classList.remove("open");
   foot.hidden = false;
-  const footBase = `<div class="fx">备忘录原文：</div><div class="snip">${esc(cit.raw)}</div>
-    <div class="fx">对应文件：${srcLine}</div><div class="fx">对应依据：${esc(reason)}</div>`;
+  const footBase = '<div class="fx">备忘录原文：</div><div class="snip">' + esc(cit.raw) + '</div>' +
+    '<div class="fx">对应文件：' + srcLine + '</div><div class="fx">对应依据：' + esc(reason) + '</div>';
   let info = null;
+  const q = cit.snippet || '';
+  const around = cit.around || '';
+  async function locatePage(pg) {
+    return api('/api/hstech/locate?doc_id=' + encodeURIComponent(src.local_doc_id) +
+      '&page=' + (pg || 0) + '&q=' + encodeURIComponent(q) + '&around=' + encodeURIComponent(around));
+  }
   try {
     if (src && src.local_doc_id && !cit.page && cit.snippet) {
-      info = await api(`/api/hstech/locate?doc_id=${encodeURIComponent(src.local_doc_id)}&page=0&q=${encodeURIComponent(cit.snippet)}`);
+      info = await locatePage(0);
       if (info.page) {
-        vhead.querySelector(".vs span").textContent = `备忘录未写页码；系统在该文件中找到含这些短句的 PDF 第 ${info.page} 页`;
+        $("#vpagelabel").textContent = "备忘录未写页码；系统在该文件中找到含这些短句的 PDF 第 " + info.page + " 页";
       }
     }
-  } catch (e) {
-    info = null;
-  }
-  const q = cit.snippet || "";
-  const around = cit.around || "";
+  } catch (e) { info = null; }
   try {
-    if (src && src.local_doc_id && (cit.page || q) && !info) {
-      info = await api(`/api/hstech/locate?doc_id=${encodeURIComponent(src.local_doc_id)}&page=${cit.page || 0}&q=${encodeURIComponent(q)}&around=${encodeURIComponent(around)}`);
+    if (src && src.local_doc_id && (pageList.length || q) && !info) {
+      if (pageList.length > 1) {
+        const preferred = preferPage && pageList.includes(preferPage) ? preferPage : null;
+        if (preferred) {
+          try { info = await locatePage(preferred); } catch (e) { info = null; }
+        } else {
+          let best = null, bestScore = -1;
+          for (const pg of pageList) {
+            let one = null;
+            try { one = await locatePage(pg); } catch (e) { one = null; }
+            if (!one || !one.page) continue;
+            const score = (one.found || []).length;
+            if (score > bestScore) { best = one; bestScore = score; }
+          }
+          info = best;
+        }
+      } else {
+        info = await locatePage(pageList[0] || cit.page || 0);
+      }
     }
-  } catch (e) {
-    info = null;
+  } catch (e) { info = null; }
+  function bindMultiNav(currentPage) {
+    if (pageList.length <= 1) return;
+    const idx = Math.max(0, pageList.indexOf(currentPage));
+    const prev = $("#vprev"), next = $("#vnext");
+    if (prev) {
+      prev.disabled = idx <= 0;
+      prev.onclick = () => { if (idx > 0) openHsCite(k, pageList[idx - 1]); };
+    }
+    if (next) {
+      next.disabled = idx >= pageList.length - 1;
+      next.onclick = () => { if (idx < pageList.length - 1) openHsCite(k, pageList[idx + 1]); };
+    }
+    const label = pageList.length === 2 && pageList[1] === pageList[0] + 1
+      ? ('PDF 第 ' + pageList[0] + '–' + pageList[1] + ' 页（正打开第 ' + currentPage + ' 页）')
+      : ('PDF 第 ' + pageList.join('、') + ' 页（正打开第 ' + currentPage + ' 页）');
+    const el = $("#vpagelabel"); if (el) el.textContent = label;
   }
   if (src && src.local_doc_id && info && info.page && info.width) {
     const pgNo = info.page;
-    const rects = (info.rects || []).map((r) => `<div class="hl" style="left:${(r[0] / info.width) * 100}%;top:${(r[1] / info.height) * 100}%;width:${((r[2] - r[0]) / info.width) * 100}%;height:${((r[3] - r[1]) / info.height) * 100}%"></div>`).join("");
-    vscroll.innerHTML = `<div class="pagewrap" id="pagewrap"><img src="${U(`/api/page/${encodeURIComponent(src.local_doc_id)}/${pgNo}.png`)}" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'vempty',textContent:'这一页的图像没有收录。请用「打开公告原文」查看原文件。'}))" alt="${esc(src.title)} 第 ${pgNo} 页">${rects}</div>`;
+    const rects = (info.rects || []).map((r) =>
+      '<div class="hl" style="left:' + ((r[0] / info.width) * 100) + '%;top:' + ((r[1] / info.height) * 100) +
+      '%;width:' + (((r[2] - r[0]) / info.width) * 100) + '%;height:' + (((r[3] - r[1]) / info.height) * 100) + '%"></div>'
+    ).join('');
+    vscroll.innerHTML = '<div class="pagewrap" id="pagewrap"><img src="' + U('/api/page/' + encodeURIComponent(src.local_doc_id) + '/' + pgNo + '.png') +
+      '" onerror="this.replaceWith(Object.assign(document.createElement(\'p\'),{className:\'vempty\',textContent:\'这一页的图像没有收录。请用「打开公告原文」查看原文件。\'}))" alt="' +
+      esc(src.title) + ' 第 ' + pgNo + ' 页">' + rects + '</div>';
     const img = $("#pagewrap img");
     img.onload = () => { const h = $("#pagewrap .hl"); if (h) h.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const nFound = (info.found || []).length;
     const status = nFound
-      ? (q ? `已在该页原文中找到这段短句并高亮（${nFound} 处）。${info.searched ? "页码由系统在文件中查找得出，备忘录原文没有写页码。" : ""}`
-        : `已按这句话里的数字，在该页标出对应位置（${nFound} 处）。`)
-      : (q ? "在该页原文中没有找到这段短句，因此不做高亮；请对照页面人工核对。"
-        : "这句话里的数字在该页对不上，因此不做高亮。");
-    foot.innerHTML = footBase + `<div class="fx ${(info.found || []).length ? "check-ok" : "check-bad"}">${status}</div>`;
+      ? (q ? ('已在该页原文中找到这段短句并高亮（' + nFound + ' 处）。' + (info.searched ? '页码由系统在文件中查找得出，备忘录原文没有写页码。' : ''))
+        : ('已按这句话里的数字，在该页标出对应位置（' + nFound + ' 处）。'))
+      : (q ? '在该页原文中没有找到这段短句，因此不做高亮；请对照页面人工核对。'
+        : '这句话里的数字在该页对不上，因此不做高亮。');
+    const multiNote = pageList.length > 1
+      ? (' 多页引用共 ' + pageList.length + ' 页；当前打开含核对数字的第 ' + pgNo + ' 页，可用「上一页／下一页」切换。')
+      : '';
+    foot.innerHTML = footBase + '<div class="fx ' + ((info.found || []).length ? 'check-ok' : 'check-bad') + '">' + status + multiNote + '</div>';
+    bindMultiNav(pgNo);
   } else {
     let title, body;
     if (!src) {
-      title = "无法对应到具体文件";
-      body = "这处引用对不上备忘录「材料来源」里的某一份文件，因此不打开页面，也不猜测是哪一份。";
-    } else if (src.fetch_status === "no_link") {
-      title = "这份材料没有链接";
-      body = "备忘录列出了材料名称，但没有给出可以下载的地址，因此打不开 PDF。";
-    } else if (src.fetch_status === "failed") {
-      title = "没有取得 PDF";
-      body = `下载没有得到可用的 PDF（${src.fetch_error || "失败"}）。不猜测页码，请用原链接核对。`;
+      title = '无法对应到具体文件';
+      body = '这处引用对不上备忘录「材料来源」里的某一份文件，因此不打开页面，也不猜测是哪一份。';
+    } else if (src.fetch_status === 'no_link') {
+      title = '这份材料没有链接';
+      body = '备忘录列出了材料名称，但没有给出可以下载的地址，因此打不开 PDF。';
+    } else if (src.fetch_status === 'failed') {
+      title = '没有取得 PDF';
+      body = '下载没有得到可用的 PDF（' + (src.fetch_error || '失败') + '）。不猜测页码，请用原链接核对。';
     } else if (src.local_doc_id && !cit.page) {
-      title = "无法定位页面";
-      body = "备忘录这处引用没有写页码，在文件里也没有找到这些短句，因此不打开页面、不做高亮。";
+      title = '无法定位页面';
+      body = '备忘录这处引用没有写页码，在文件里也没有找到这些短句，因此不打开页面、不做高亮。';
     } else if (src.local_doc_id) {
-      title = "这一页打不开";
-      body = "文件已收录，但这一页的图像不在库里，也不在页码范围内。不另猜一页。";
+      title = '这一页打不开';
+      body = '文件已收录，但这一页的图像不在库里，也不在页码范围内。不另猜一页。';
     } else {
-      title = "无法打开这一页";
-      body = "这处引用目前对不上可以打开的 PDF 页面。";
+      title = '无法打开这一页';
+      body = '这处引用目前对不上可以打开的 PDF 页面。';
     }
-    vscroll.innerHTML = `<div class="srccard"><h3>${title}</h3><p>${body}</p>
-      <dl><dt>文件</dt><dd>${srcLine}</dd><dt>页码</dt><dd>${pageTxt}</dd>
-      <dt>原文短句</dt><dd>${cit.snippet ? `「${esc(cit.snippet)}」` : "备忘录在这里只写了页码，没有引原文短句"}</dd></dl>
-      <p class="meta-line">页码和文件名只采用备忘录原文写明的内容。</p></div>`;
+    vscroll.innerHTML = '<div class="srccard"><h3>' + title + '</h3><p>' + body + '</p>' +
+      '<dl><dt>文件</dt><dd>' + srcLine + '</dd><dt>页码</dt><dd>' + pageTxt + '</dd>' +
+      '<dt>原文短句</dt><dd>' + (cit.snippet ? ('「' + esc(cit.snippet) + '」') : '备忘录在这里只写了页码，没有引原文短句') + '</dd></dl>' +
+      '<p class="meta-line">页码和文件名只采用备忘录原文写明的内容。</p></div>';
     foot.innerHTML = footBase;
+    if (pageList.length > 1 && src && src.local_doc_id) bindMultiNav(pageList[0]);
   }
 }
 document.addEventListener("click", (e) => {
