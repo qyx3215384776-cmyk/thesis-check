@@ -84,7 +84,8 @@ def test_check_sentences_are_not_rule_templates():
         for phrase in banned:
             assert phrase not in text, (code, phrase)
     tencent = hstech.load_memos()["0700"]
-    assert "没有低于 8.00%" in tencent["check_rows"][0]["cond_md"]
+    assert "达到 8.00% 这一水平" in tencent["check_rows"][0]["cond_md"]
+    assert "没有低于" not in tencent["check_rows"][0]["cond_md"]
     assert "+8.00%" in tencent["check_rows"][0]["cond_md"]
     assert "仍为正增长" in tencent["check_rows"][1]["cond_md"]
     assert "+11.00%" in tencent["check_rows"][1]["cond_md"]
