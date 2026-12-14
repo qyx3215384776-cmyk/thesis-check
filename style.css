@@ -409,6 +409,19 @@ code.expr { font-family: "DejaVu Sans Mono", "Consolas", monospace; font-size: 1
 .hs-check th:nth-child(2), .hs-check td:nth-child(2) { min-width: 7.5em; }
 .hs-check th:nth-child(3), .hs-check td:nth-child(3) { min-width: 26em; }
 .hs-check th:last-child, .hs-check td:last-child { min-width: 14em; }
+/* 原文打开后，表格必须落在剩余宽度里，上期列留在可视区域内 */
+.app.wide:has(#viewer.open) .hs-check {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.app.wide:has(#viewer.open) .hs-check th,
+.app.wide:has(#viewer.open) .hs-check td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.app.wide:has(#viewer.open) .tblwrap:has(.hs-check) { overflow-x: hidden; }
 .ops .mdt { min-width: 680px; }
 .hs-check tr.side td { background: #fafbfc; color: var(--ink-2); }
 .hs-check .vcell { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
