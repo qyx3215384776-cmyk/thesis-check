@@ -67,12 +67,23 @@ def test_valuation_keeps_caliber_notes_visible():
     for code in ("9961", "1698", "9618"):
         assert "加权平均近似，非期末已发行股份" in memos[code]["valuation"]["main_md"], code
     assert "加权平均股数" in memos["9660"]["valuation"]["main_md"]
-    assert "LTM：缺失" in memos["0300"]["valuation"]["main_md"]
+    assert "LTM 未单列" in memos["0300"]["valuation"]["main_md"]
+    assert "中国企业会计准则" in memos["0300"]["valuation"]["main_md"]
     for code, m in memos.items():
         v = m["valuation"]
         body = [ln for ln in hstech._split_sections(open(m["path"], encoding="utf-8").read())[1][4]["md"].splitlines() if ln.strip()]
         shown = (v["main_md"] + "\n" + v["detail_md"]).splitlines()
         assert sorted(body) == sorted(ln for ln in shown if ln.strip()), code  # 估值一节每一行都在，未增删
+
+
+def test_check_sentences_are_not_rule_templates():
+    banned = ("达到事前假设", "未达到事前假设", "事前门槛为")
+    for code, m in hstech.load_memos().items():
+        text = open(m["path"], encoding="utf-8").read()
+        for phrase in banned:
+            assert phrase not in text, (code, phrase)
+    assert "仍为正增长" in hstech.load_memos()["0700"]["check_rows"][1]["cond_md"]
+    assert "+11.00%" in hstech.load_memos()["0700"]["check_rows"][1]["cond_md"]
 
 
 def test_export_is_byte_identical():
@@ -109,6 +120,28 @@ def test_page_numbers_highlight_only_when_the_same_figure_is_there():
     # 这句话里的数字这页没有
     spans, found = hstech._locate_figures(page, "经营活动现金流 401.87 亿元，同比 −29.58%")
     assert spans == []
+    # 百万美元按两位小数写，公告按千美元列示：116.57 对应 116,573，不是别的 11 万
+    usd = "千美元收入116,57330,429283.1%毛利20,813"
+    spans, found = hstech._locate_figures(usd, "收入 116.57 百万美元，同比 +283.1%")
+    assert "116573" in found
+    spans, found = hstech._locate_figures(usd, "收入 110.00 百万美元")
+    assert spans == []
+    # 亿元两位小数、公告为人民币千元：2.77 亿元对应 276,944
+    cny = "人民币千元经营活动所得现金流量净额276,944563,475"
+    spans, found = hstech._locate_figures(cny, "经营活动所得现金流量净额 2.77 亿元")
+    assert "276944" in found
+    spans, found = hstech._locate_figures(cny, "经营活动所得现金流量净额 9.99 亿元")
+    assert spans == []
+    # 上一格千分位和这一格粘在一起：30,327 后面直接是 1,265
+    glued = "人民币百万元收入30,3271,265—31,592"
+    spans, found = hstech._locate_figures(glued, "海外分部收入 12.65 亿元")
+    assert "1265" in found
+    spans, found = hstech._locate_figures("人民币百万元303,271,265", "海外分部收入 12.65 亿元")
+    assert spans == []
+    # 千元列示、备忘录按亿元两位小数，页面用词是资产净值而不是净资产，数字本身对得上
+    nav = "人民币千元资产净值35,025,89234,441,950"
+    spans, found = hstech._locate_figures(nav, "净资产（期末） 350.26 亿元")
+    assert "35025892" in found
 
 
 def test_locate_does_not_guess():

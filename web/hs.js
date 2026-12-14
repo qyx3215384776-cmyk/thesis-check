@@ -273,7 +273,7 @@ async function renderMemo(code) {
       <td>${hsInline(r.prev_md, "上期 " + r.prev_md)}</td></tr>`;
   }).join("");
   const check = block("check", `
-    <p class="hs-legend">${vTag("符合预期")} 本期达到事前假设　${vTag("不及预期")} 未达到　${vTag("显著不及预期")} 触发事前写下的显著不及预期条件　${vTag("暂无法验证")} 公告未披露所需数字</p>
+    <p class="hs-legend">${vTag("符合预期")} 本期符合事前要求　${vTag("不及预期")} 未符合事前要求　${vTag("显著不及预期")} 触发事前写下的显著不及预期条件　${vTag("暂无法验证")} 公告未披露所需数字</p>
     <div class="tblwrap"><table class="mdt hs-check"><colgroup><col style="width:16%"><col style="width:14%"><col><col style="width:18%"></colgroup>
       <thead><tr><th>假设</th><th>本期判断</th><th>与事前假设的对照</th><th>上期</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${m.check_other_md ? `<div class="md">${hsMd(m.check_other_md, "本期")}</div>` : ""}`);
@@ -288,7 +288,7 @@ async function renderMemo(code) {
       <div><span>估值倍数</span><b>${esc(m.multiple)}</b></div>
     </div>
     <div class="md">${hsMd(v.main_md, "估值")}</div>
-    ${v.detail_md ? `<details class="valdetail"><summary>计算底稿：股本、汇率与利润桥（${v.n_detail} 项）</summary><div class="md">${hsMd(v.detail_md, "估值")}</div></details>` : ""}`);
+    ${v.detail_md ? `<details class="valdetail"><summary>估值计算依据（${v.n_detail} 项，默认收起）</summary><div class="md">${hsMd(v.detail_md, "估值")}</div></details>` : ""}`);
   const cat = block("catalysts", `<div class="md">${hsMd(sec("catalysts").md, "本期")}</div>`);
   const nxt = block("next", `<div class="md">${hsMd(sec("next").md, "本期")}</div>`);
   const roleName = { current: "本期公告（推断）", previous: "上期公告（推断）", annual: "年度公告（推断）" };

@@ -593,7 +593,7 @@ def _page_scale(text):
         return 100
     if "百万元" in head or "百萬元" in head:
         return 100
-    if "人民币千元" in head or "人民幣千元" in head:
+    if "人民币千元" in head or "人民幣千元" in head or "千美元" in head or "千港元" in head:
         return 100000
     if "万元" in head and "百万" not in head[:1200]:
         return 10000
@@ -615,7 +615,7 @@ def _figures(ctx):
         pcts.append(float(m.group().replace("%", "").replace("−", "-").replace("+", "").replace(",", "")))
     unit = r"亿港元|亿美元|亿元|百万美元|百万港元|百万元|千元|万元|元"
     for m in re.finditer(rf"(\d{{1,3}}(?:,\d{{3}})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*({unit})", src):
-        amts.append((float(m.group(1).replace(",", "")), m.group(2)))
+        amts.append((float(m.group(1).replace(",", "")), m.group(2), m.group(1)))
     # 去重，保留出现顺序
     def uniq(xs, key):
         out, seen = [], set()
@@ -626,7 +626,7 @@ def _figures(ctx):
             seen.add(k)
             out.append(x)
         return out
-    return uniq(pcts, lambda v: round(v, 4)), uniq(amts, lambda a: (round(a[0], 4), a[1]))
+    return uniq(pcts, lambda v: round(v, 4)), uniq(amts, lambda a: (round(a[0], 4), a[1], a[2]))
 
 
 def _labels(ctx, page):
@@ -662,12 +662,16 @@ def _find_digits(text, digits):
             parts.append(rest[-3:])
             rest = rest[:-3]
         grouped = ",".join(reversed(parts))
-    pats = [re.escape(grouped)]
-    if grouped != digits:
-        pats.append(re.escape(digits))
     hits = []
-    for pat in pats:
-        for m in re.finditer(r"(?<!\d)" + pat, text):
+    prefixes = [r"(?<!\d)"]
+    # 30,3271,265：上一格的千分位和这一格粘在一起，逗号前是数字
+    if grouped != digits:
+        prefixes.append(r"(?<=\d,\d{3})")
+    for prefix in prefixes:
+        for m in re.finditer(prefix + re.escape(grouped), text):
+            hits.append((m.start(), m.end()))
+    if grouped != digits:
+        for m in re.finditer(r"(?<!\d)" + re.escape(digits), text):
             hits.append((m.start(), m.end()))
     return hits
 
@@ -748,19 +752,42 @@ def _percent_hits(text, target, labels):
     return hits
 
 
-def _amount_hits(text, value, unit, scale, labels):
+def _amount_hits(text, value, unit, scale, labels, raw=""):
     forms = []
     shown = f"{value:.4f}".rstrip("0").rstrip(".")
     digits = re.sub(r"\D", "", f"{value:.4f}".split(".")[0] if value >= 1000 and abs(value - round(value)) < 0.01 else "")
     if unit == "元" and value >= 1000:
         forms.append(re.sub(r"\D", "", f"{value:.0f}"))
     yi = _to_yi(value, unit)
-    if scale and unit in ("亿元", "亿港元", "亿美元"):
-        page_val = yi * scale
-        if abs(page_val - round(page_val)) < 0.51 and round(page_val) >= 100:
-            forms.append(str(int(round(page_val))))
+    decimals = len(raw.split(".")[1]) if raw and "." in raw else 0
+    wide = []
+    if scale and value:
+        center = yi * scale
+        ratio = center / value
+        tol = (0.5 * ratio / (10 ** decimals)) if decimals else 0.51
+        if decimals and tol > 15:
+            # 亿元写成两位小数、公告按千元列示时，只接受能四舍五入回这个数的那一个。多个就只留指标名旁边的。
+            cands = []
+            for m in re.finditer(r"(?<!\d)\d{1,3}(?:,\d{3})+", text):
+                n = int(m.group().replace(",", ""))
+                if abs(n - center) <= tol + 1e-6:
+                    cands.append((m.start(), m.end(), str(n)))
+            if len(cands) == 1:
+                wide.extend(cands)
+            elif labels:
+                wide.extend(c for c in cands if _near_label(text, c[0], labels))
+        else:
+            lo = int(round(center - tol))
+            hi = int(round(center + tol))
+            for n in range(max(lo, 100), hi + 1):
+                forms.append(str(n))
     if unit in ("百万元", "百万美元", "百万港元") and value >= 100:
         forms.append(str(int(round(value))) if abs(value - round(value)) < 0.51 else "")
+    hits_dec = []
+    # 公告若已按百万书写小数，直接找原文里的 116.57，不再换算
+    if "." in shown and len(shown) >= 4:
+        for m in re.finditer(r"(?<!\d)" + re.escape(shown) + r"(?!\d)", text):
+            hits_dec.append((m.start(), m.end(), shown))
     # 页面上按原文写出的数字（含千分位会被 _find_digits 吃掉逗号）
     raw_digits = re.sub(r"\D", "", shown if "." in shown and value < 1000 else (str(int(round(value))) if abs(value - round(value)) < 0.051 else shown.replace(".", "")))
     if value >= 1000 and abs(value - round(value)) < 0.051:
@@ -770,6 +797,8 @@ def _amount_hits(text, value, unit, scale, labels):
     for form in dict.fromkeys(forms):
         for a, b in _find_digits(text, form):
             hits.append((a, b, form))
+    hits.extend(hits_dec)
+    hits.extend(wide)
     if not hits:
         return []
     kept = []
@@ -806,8 +835,8 @@ def _locate_figures(text, ctx):
             found.append(disp)
             if len(spans) >= 4:
                 return spans, found
-    for val, unit in amts:
-        for a, b, disp in _amount_hits(text, val, unit, scale, labels):
+    for val, unit, raw in amts:
+        for a, b, disp in _amount_hits(text, val, unit, scale, labels, raw):
             if any(x <= a < y or x < b <= y for x, y in spans):
                 continue
             spans.append((a, b))
