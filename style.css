@@ -406,7 +406,7 @@ code.expr { font-family: "DejaVu Sans Mono", "Consolas", monospace; font-size: 1
 .hs-check { table-layout: auto; min-width: 980px; }
 .hs-check th, .hs-check td { word-break: keep-all; }
 .hs-check td.c0, .hs-check th:first-child { min-width: 11em; }
-.hs-check th:nth-child(2), .hs-check td:nth-child(2) { min-width: 7.5em; }
+.hs-check th:nth-child(2), .hs-check td:nth-child(2) { min-width: 9.5em; }
 .hs-check th:nth-child(3), .hs-check td:nth-child(3) { min-width: 26em; }
 .hs-check th:last-child, .hs-check td:last-child { min-width: 14em; }
 /* 原文打开后改成上下排列：假设名独占一行，判断和上期并排，对照句在下面换行。
