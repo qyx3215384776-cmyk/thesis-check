@@ -273,7 +273,7 @@ async function renderMemo(code) {
       <td>${hsInline(r.prev_md, "上期 " + r.prev_md, (r.name || "").replace(/[\d.%％+\-−≥≤<>]/g, " "))}</td></tr>`;
   }).join("");
   const check = block("check", `
-    <p class="hs-legend">${vTag("符合预期")} 本期结果落在事先设定的条件上　${vTag("不及预期")} 本期结果弱于事先设定的条件　${vTag("显著不及预期")} 触发事先写下的显著不及预期条件　${vTag("暂无法验证")} 公告未披露所需数字</p>
+    <p class="hs-legend">${vTag("符合预期")} 本期高于条件，或仍为正　${vTag("不及预期")} 本期低于条件，或已经转负　${vTag("显著不及预期")} 差到触发了更差的那一条　${vTag("暂无法验证")} 公告没有给出所需数字</p>
     <div class="tblwrap"><table class="mdt hs-check"><colgroup><col style="width:16%"><col style="width:14%"><col><col style="width:18%"></colgroup>
       <thead><tr><th>假设</th><th>本期判断</th><th>与事前假设的对照</th><th>上期</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${m.check_other_md ? `<div class="md">${hsMd(m.check_other_md, "本期")}</div>` : ""}`);
