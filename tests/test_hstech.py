@@ -78,7 +78,8 @@ def test_valuation_keeps_caliber_notes_visible():
 
 def test_check_sentences_are_not_rule_templates():
     banned = ("达到事前假设", "未达到事前假设", "事前门槛为", "符合事前要求", "未符合事前要求",
-              "达到事前", "计算底稿", "本次不单列", "事先设定")
+              "达到事前", "计算底稿", "本次不单列", "事先设定", "事先看的是", "事先已经要求",
+              "故记为不及预期", "事前主门槛")
     for code, m in hstech.load_memos().items():
         text = open(m["path"], encoding="utf-8").read()
         for phrase in banned:

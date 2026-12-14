@@ -409,19 +409,28 @@ code.expr { font-family: "DejaVu Sans Mono", "Consolas", monospace; font-size: 1
 .hs-check th:nth-child(2), .hs-check td:nth-child(2) { min-width: 7.5em; }
 .hs-check th:nth-child(3), .hs-check td:nth-child(3) { min-width: 26em; }
 .hs-check th:last-child, .hs-check td:last-child { min-width: 14em; }
-/* 原文打开后，表格必须落在剩余宽度里，上期列留在可视区域内 */
-.app.wide:has(#viewer.open) .hs-check {
-  width: 100%;
-  min-width: 0;
-  table-layout: fixed;
-}
-.app.wide:has(#viewer.open) .hs-check th,
+/* 原文打开后改成上下排列：假设名独占一行，判断和上期并排，对照句在下面换行。
+   这样上期列留在可视区域内，中文在标点处断开，而不是从词中间拆开。 */
+.app.wide:has(#viewer.open) .tblwrap:has(.hs-check) { overflow-x: visible; }
+.app.wide:has(#viewer.open) .hs-check,
+.app.wide:has(#viewer.open) .hs-check tbody,
+.app.wide:has(#viewer.open) .hs-check tr { display: block; width: 100%; min-width: 0; }
+.app.wide:has(#viewer.open) .hs-check { table-layout: auto; }
+.app.wide:has(#viewer.open) .hs-check thead { display: none; }
+.app.wide:has(#viewer.open) .hs-check tr { padding: 8px 0 10px; border-bottom: 1px solid var(--rule-2); }
 .app.wide:has(#viewer.open) .hs-check td {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  display: block; width: auto; min-width: 0; max-width: 100%;
+  border: 0; padding: 2px 0;
+  word-break: keep-all; overflow-wrap: break-word;
 }
-.app.wide:has(#viewer.open) .tblwrap:has(.hs-check) { overflow-x: hidden; }
+.app.wide:has(#viewer.open) .hs-check td.c0 { font-weight: 600; padding-top: 4px; }
+.app.wide:has(#viewer.open) .hs-check td:nth-child(2),
+.app.wide:has(#viewer.open) .hs-check td:last-child {
+  display: inline-block; width: auto; margin: 2px 18px 2px 0; vertical-align: baseline;
+}
+.app.wide:has(#viewer.open) .hs-check td:last-child::before {
+  content: "上期 "; color: var(--ink-3); font-weight: 500;
+}
 .ops .mdt { min-width: 680px; }
 .hs-check tr.side td { background: #fafbfc; color: var(--ink-2); }
 .hs-check .vcell { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
