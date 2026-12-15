@@ -70,7 +70,23 @@ window.STATIC = true;
     }
     const data = await fromManifest(key);
     if (data) return json(data);
-    if (key.startsWith("/api/hstech/locate")) return json({ page: null, rects: [], found: [], tried: [], searched: true });
+    if (key.startsWith("/api/hstech/locate")) {
+      // 精确键缺失时：若请求带了页码，仍打开该页（不做高亮）。避免构建时 around 与前端不一致或
+      // Playwright 漏点导致整页打不开；缺图时由 img onerror 提示。
+      let doc = null, page = 0;
+      for (const part of key.split("?")[1]?.split("&") || []) {
+        const [n, ...rest] = part.split("=");
+        const v = rest.join("=");
+        if (n === "doc_id") doc = decodeURIComponent(v || "");
+        if (n === "page") page = +(v || 0);
+      }
+      if (doc && page > 0) {
+        const d = docs[doc] || {};
+        return json({ doc_id: doc, page, rects: [], found: [], tried: [], searched: false,
+          width: 1, height: 1, n_pages: d.n_pages || page, doc_title: d.title || "" });
+      }
+      return json({ page: null, rects: [], found: [], tried: [], searched: true });
+    }
     return json({ detail: "在线静态版没有预先生成这项数据，请在本地运行完整版。" }, 404);
   };
 

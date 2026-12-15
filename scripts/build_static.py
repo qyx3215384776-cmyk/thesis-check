@@ -96,29 +96,65 @@ def main():
         m = get(f"/api/hstech/memo/{r['code']}")
         memo_files[r["code"]] = m["file"]
 
-    # 有收录 PDF 的备忘录：用浏览器点一遍所有出处，记下原文定位请求
+    # 有收录 PDF 的备忘录：用浏览器按前端真实 around/页码点开全部出处（含多页翻页），
+    # 记下 locate 请求。不能只靠 Python iter_cites：裸出处前缀曾与前端不一致时，键对不上。
     locate_keys = []
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
-            b = pw.chromium.launch()
+            launch_kwargs = {}
+            for cand in ("/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"):
+                if os.path.exists(cand):
+                    launch_kwargs = {"executable_path": cand}
+                    break
+            b = pw.chromium.launch(**launch_kwargs)
             pg = b.new_page(viewport={"width": 1600, "height": 900})
-            pg.on("request", lambda rq: locate_keys.append(urllib.parse.unquote(rq.url[len(base):]))
-                  if "/api/hstech/locate" in rq.url else None)
+
+            def on_req(rq):
+                if "/api/hstech/locate" in rq.url:
+                    locate_keys.append(urllib.parse.unquote(rq.url[len(base):]))
+
+            pg.on("request", on_req)
             for code in ov["rows"]:
                 m = get(f"/api/hstech/memo/{code['code']}")
                 if not any(s.get("local_doc_id") for s in m["sources"]):
                     continue
                 pg.goto(f"{base}/#/memo/{code['code']}")
-                pg.wait_for_selector(".hs-sec")
-                n = pg.locator(".cit").count()
+                pg.wait_for_selector(".hs-memo .cit")
+                # 展开估值等折叠区，否则有的环境里点击行为不稳定
+                pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+                n = pg.evaluate("document.querySelectorAll('.hs-memo .cit').length")
                 for i in range(n):
-                    pg.evaluate(f"document.querySelectorAll('.cit')[{i}].click()")
-                    pg.wait_for_timeout(250)
-            pg.wait_for_timeout(800)
+                    pg.evaluate(
+                        """async (i) => {
+                          document.querySelectorAll('details').forEach(d => d.open = true);
+                          const btn = document.querySelectorAll('.hs-memo .cit')[i];
+                          if (!btn) return;
+                          btn.click();
+                          // 等查看器出现图片或错误卡
+                          for (let t = 0; t < 50; t++) {
+                            if (document.querySelector('#vscroll img, #vscroll .srccard')) break;
+                            await new Promise(r => setTimeout(r, 100));
+                          }
+                          // 多页出处：点「下一页」直到尽头，确保每一页的 locate 都发出
+                          for (let k = 0; k < 20; k++) {
+                            const next = document.querySelector('#vnext');
+                            if (!next || next.disabled) break;
+                            next.click();
+                            for (let t = 0; t < 50; t++) {
+                              if (document.querySelector('#vscroll img, #vscroll .srccard')) break;
+                              await new Promise(r => setTimeout(r, 100));
+                            }
+                          }
+                        }""",
+                        i,
+                    )
+            # 等尾部请求发完再关
+            pg.wait_for_timeout(1500)
             b.close()
-    except ImportError:
-        print("未安装 Playwright：有 PDF 的备忘录出处在静态版里只显示来源说明，不做高亮。")
+        print(f"Playwright 捕获 locate 请求 {len(locate_keys)} 次（去重前）")
+    except Exception as e:
+        print(f"Playwright 未能跑完出处点击（{type(e).__name__}: {e}）。将主要依赖下方按备忘录解析预生成的 locate。")
     for k in dict.fromkeys(locate_keys):
         get(k)
 
